@@ -167,6 +167,30 @@ rather than vibes. E8 is a feasibility check on the part most likely to be
 deferred and then become urgent — it only needs to prove the plumbing, not
 ship an assistant.
 
+### E6 results (2026-12-13) — the Windows gate is open
+
+Built on a `windows-latest` runner, not locally:
+
+| | |
+|---|---|
+| Base | `a032356c11` (pinned) |
+| Job time | **17m43s** end to end |
+| Artifact | **392 MB** `dist/bin`, 147 MB zipped |
+| Smoke test | `firefox.exe --version` ran |
+| Release | `win-build-2026-12-13` |
+
+Three CI failures preceded it, all scaffolding rather than fork code:
+
+1. `mach` asserts `C:\mozilla-build` exists on Windows → install MozillaBuild.
+2. `/S` appeared to hang for 81 minutes → actually `Invoke-WebRequest`
+   crawling a ~500 MB download with no output; `curl` fixed it.
+3. A 7-Zip extraction fallback produced the SFX payload, not the installed
+   tree → dropped; `/S` was correct once the download was fast.
+
+What is *not* yet proven: that the window opens on the owner's hardware, that
+vertical tabs are on by default, that Ctrl+K opens the palette, and the
+fingerprint values under RFP. Those need the machine, not a runner.
+
 ### E3 results (2026-12-13) — the baseline works, verification is half done
 
 55 prefs appended to `firefox.js` in [spike/0003-privacy-baseline.patch](/home/riley/.t3/projects/browser-creation-research/spike/0003-privacy-baseline.patch):
@@ -354,3 +378,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 10: de-Mozilla pass landed (`0005`) and re-measured with `nsHostResolver` logging — surface cut to six named hosts; DNS-vs-upload distinction recorded | Per-process attribution replaced host-wide SNI guessing |
 | 2026-12-13 | Rev 11: **bundled blocker** shipped in the extension (`webRequest` + `src/blocklist.json`); A/B shows block + control. Filter-list delivery for *our* blocking is decided: bundled. Mozilla's own lists remain the open item | Installed and tested in a real browser |
 | 2026-12-13 | Rev 12: E6 kit written (`e6/`): consolidated single patch, Windows mozconfig, setup script, report template, fingerprint harness. Patch verified to apply cleanly to `main`; the five-in-sequence form did **not** apply and is retired | Windows build needs the owner's machine, so deliver a runnable kit rather than a claim |
+| 2026-12-13 | Rev 13: **E6 partial** — Windows CI build green (17m43s, 392 MB artifact, smoke test ran). Runtime checks pending on hardware | GitHub Actions replaces the local toolchain kit |
