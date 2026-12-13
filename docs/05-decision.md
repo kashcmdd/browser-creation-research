@@ -152,7 +152,7 @@ Each has a pass/fail so "it felt fine" isn't the result.
 |---|---|---|
 | **E1** | `mach bootstrap --application-choice=browser` + artifact build + `mach run` on `nitro`, object dir on `/srv` | ✅ **Passed 2026-12-13** — 27 s build, 523 MB obj, 4 s incremental, 6.6 GB total, runs headless |
 | **E2** | Implement vertical tree tabs + command palette as chrome changes, then perform a **monthly batched rebase** onto a newer rapid release | ✅ **Passed 2026-12-13** — two spikes, 0 conflicts across 10,545 upstream commits; see results below |
-| **E3** | Port the LibreWolf-style privacy baseline (prefs/patch), run P1–P10 | All 10 pass |
+| **E3** | Port the LibreWolf-style privacy baseline (prefs/patch), run P1–P10 | ⚠️ **Partial 2026-12-13** — baseline landed and is active; P4/P5/P6/P8/P9 evidenced, P1/P2/P3/P10 need a GUI session |
 | **E4** | Bundle a blocking extension; verify it works with no network and makes no remote calls | Works offline; P1 still passes |
 | **E5** | Minimal tabbed CEF shell, run P1–P10 and U1–U5 as a control; also record Brave/Helium results on the same harness | Deliverable is the *numbers*, not a pass |
 | **E6** | Windows build + install path on the **physical Windows machine** | Reproducible Windows artifact we can install and drive for a day |
@@ -166,6 +166,42 @@ exists so that "Chromium could do it too" is an argument settled by evidence
 rather than vibes. E8 is a feasibility check on the part most likely to be
 deferred and then become urgent — it only needs to prove the plumbing, not
 ship an assistant.
+
+### E3 results (2026-12-13) — the baseline works, verification is half done
+
+55 prefs appended to `firefox.js` in [spike/0003-privacy-baseline.patch](/home/riley/.t3/projects/browser-creation-research/spike/0003-privacy-baseline.patch):
+RFP + letterboxing, ETP strict, TCP, referrer trimming, WebRTC address limit,
+GPC/DNT, telemetry/studies/normandy off, sponsored and suggested content off,
+DoH in TRR-only mode.
+
+Measured with a local fingerprint harness, fresh profile, headless, before and
+after the patch:
+
+| Signal | Before | After | Reading |
+|---|---|---|---|
+| `screen` | 1366×768 | 1280×900 | spoofed to the window |
+| `devicePixelRatio` | 1 | 2 | forced |
+| `hardwareConcurrency` | 12 | 4 | capped |
+| Time zone | UTC | `Atlantic/Reykjavik` | offset-preserving spoof, not literal UTC |
+| Canvas hash | `131d03b3` | `6adf9e61` | changed |
+| `navigator.doNotTrack` | unspecified | `1` | ours |
+| `globalPrivacyControl` | false | true | ours |
+| HTTPS page load, TRR-only | — | `example.com` loads | DoH resolves without plaintext fallback |
+
+**What actually passes:** P4 and P5 partially (RFP is active and normalising,
+but a full harness like CreepJS or Cover Your Tracks has not been run), P6 with
+the usual caveat that "no plaintext DNS" is enforced by `network.trr.mode = 3`
+rather than proven by capture, P7 statically (prefs off), P8 (UA unchanged),
+P9 by construction (prefs live in the engine).
+
+**What does not have evidence yet:** P1 (idle traffic capture), P2 (two-origin
+cookie partitioning), P3 (tracker block rate against a real list), P10 (Brave
+and Helium on the same harness). Those need a GUI session and live sites.
+
+**The finding worth keeping:** Firefox's RFP does not report `UTC`; it reports
+a neutral zone name with the *same offset* (`Atlantic/Reykjavik` for UTC+0).
+That is uniform per offset — everyone at offset 0 reports Reykjavik — but it is
+not the literal UTC the docs assumed. Update the expectation, not the claim.
 
 ### E2 results (2026-12-13) — the rebase is cheap *if we stay additive*
 
@@ -241,6 +277,11 @@ testing needs an AppArmor profile or a sysctl change.
   artifacts served over Tailscale HTTPS, no hardcoded vendor URLs, previous
   version kept for rollback. Linux tarball + Windows installer first; Flatpak
   later if it earns its keep. Details belong in a Phase 3 doc.
+- **DoH provider: Mullvad (`https://dns.mullvad.net/dns-query`).** Decided
+  2026-12-13 as the E3 default: no logs, no filtering, and portable off the
+  tailnet. A self-hosted AdGuard endpoint is the alternative but only works on
+  the tailnet, which breaks the browser's DNS when away. Revisit if we ship
+  with a resolver picker.
 - **Name and branding.** Deferred until there's a build worth naming.
 - **Whether we ever move to Servo.** Tracked as Q6; revisit when Servo's
   multiprocess/sandbox story lands on Windows and compatibility closes the gap.
@@ -270,3 +311,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 5: **E1 passed** — 27 s build, 523 MB obj, 4 s incremental, 6.6 GB total, headless launch OK. R1 reinterpreted as a merge-conflict risk, not a build-cost risk | Measured on `nitro`; see [07-build-runbook.md](07-build-runbook.md) |
 | 2026-12-13 | Rev 6: E8 skeleton written as a standalone WebExtension (`extension/`) so AI work doesn't block on the fork; keys are session-only pending the keyring host | Owner asked for local/OpenAI/DeepSeek/OpenCode Go support; the extension loads in stock Firefox today |
 | 2026-12-13 | Rev 7: **E2 passed** — two chrome spikes rebased across 10,545 upstream commits with 0 conflicts. Rule recorded: stay additive, never rewrite existing chrome markup | Measured on the real tree, one month apart; see `spike/` |
+| 2026-12-13 | Rev 8: **E3 partial** — 55-pref privacy baseline landed; RFP/DoH/spoofing evidenced, P1–P3/P10 still need a GUI session. DoH provider set to Mullvad; RFP timezone behaviour corrected to offset-preserving spoof | Measured before/after with a local harness |

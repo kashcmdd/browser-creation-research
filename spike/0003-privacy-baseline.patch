@@ -1,0 +1,79 @@
+From 7b5d8a7fce408d90078c714e9aed85c6ab78262d Mon Sep 17 00:00:00 2001
+From: Kash <208869492+kashcmdd@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 04:32:47 +0000
+Subject: [PATCH] =?UTF-8?q?spike3:=20privacy=20baseline=20=E2=80=94=20RFP+?=
+ =?UTF-8?q?letterboxing,=20ETP=20strict,=20TCP,=20DoH,=20telemetry=20off?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ browser/app/profile/firefox.js | 55 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 55 insertions(+)
+
+diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
+index f0d0ffd43d..477c3fdbcf 100644
+--- a/browser/app/profile/firefox.js
++++ b/browser/app/profile/firefox.js
+@@ -4057,3 +4057,58 @@ pref("distribution.mozillaonline.ignore", true);
+ #ifdef XP_MACOSX
+   pref("browser.macAppMenu.setAsDefaultShown", false);
+ #endif
++
++// ---- canon privacy baseline (E3) ----
++// Fingerprinting
++pref("privacy.resistFingerprinting", true);
++pref("privacy.resistFingerprinting.letterboxing", true);
++pref("privacy.resistFingerprinting.block_mozAddonManager", true);
++pref("privacy.resistFingerprinting.autoDeclineNoUserInputCanvasPrompts", true);
++// Tracking protection, strict
++pref("privacy.trackingprotection.enabled", true);
++pref("privacy.trackingprotection.pbmode.enabled", true);
++pref("privacy.trackingprotection.socialtracking.enabled", true);
++pref("privacy.trackingprotection.cryptomining.enabled", true);
++pref("privacy.trackingprotection.fingerprinting.enabled", true);
++pref("privacy.trackingprotection.emailtracking.enabled", true);
++pref("browser.contentblocking.category", "strict");
++// Storage partitioning
++pref("network.cookie.cookieBehavior", 5);
++pref("network.cookie.cookieBehavior.pbmode", 5);
++// Referrer hygiene
++pref("network.http.referer.XOriginPolicy", 2);
++pref("network.http.referer.XOriginTrimmingPolicy", 2);
++// Consent signals
++pref("privacy.globalprivacycontrol.enabled", true);
++pref("privacy.donottrackheader.enabled", true);
++// WebRTC address leak
++pref("media.peerconnection.ice.default_address_only", true);
++// Telemetry, studies, experiments
++pref("toolkit.telemetry.enabled", false);
++pref("toolkit.telemetry.unified", false);
++pref("toolkit.telemetry.archive.enabled", false);
++pref("datareporting.healthreport.uploadEnabled", false);
++pref("datareporting.policy.dataSubmissionEnabled", false);
++pref("app.shield.optoutstudies.enabled", false);
++pref("app.normandy.enabled", false);
++pref("browser.ping-centre.telemetry", false);
++pref("browser.newtabpage.activity-stream.telemetry", false);
++pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
++// Sponsored and suggested content
++pref("browser.newtabpage.activity-stream.showSponsored", false);
++pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
++pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
++pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
++pref("browser.search.suggest.enabled", false);
++pref("browser.urlbar.suggest.searches", false);
++// Region lookup
++pref("browser.region.update.enabled", false);
++
++// DNS over HTTPS: TRR only, no plaintext fallback.
++pref("network.trr.mode", 3);
++pref("network.trr.uri", "https://dns.mullvad.net/dns-query");
++pref("network.trr.custom_uri", "https://dns.mullvad.net/dns-query");
++pref("network.trr.confirmationNS", "skip");
++pref("network.dns.echconfig.enabled", true);
++pref("network.dns.http3_echconfig.enabled", true);
++pref("network.trr.useGET", false);
+-- 
+2.43.0
+

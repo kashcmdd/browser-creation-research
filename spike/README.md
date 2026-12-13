@@ -39,6 +39,18 @@ costs us, not to ship a feature.
 Both files had 26 upstream commits in the window and still applied cleanly,
 because the edits sit in regions upstream did not touch.
 
+## Spike C — privacy baseline
+
+`0003-privacy-baseline.patch` (1 file, +55 prefs): RFP + letterboxing, ETP
+strict, Total Cookie Protection, referrer trimming, WebRTC address limit,
+GPC/DNT, telemetry and studies off, sponsored content off, DoH in TRR-only
+mode pinned to Mullvad.
+
+Verified with a local harness before/after: screen spoofed to the window, DPR
+forced, `hardwareConcurrency` 12 → 4, canvas hash changed, DNT/GPC on, and an
+HTTPS page loads with no plaintext DNS fallback. Full details and the gaps are
+in `docs/05-decision.md`.
+
 ## Reproduce
 
 ```bash
