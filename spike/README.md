@@ -46,10 +46,15 @@ strict, Total Cookie Protection, referrer trimming, WebRTC address limit,
 GPC/DNT, telemetry and studies off, sponsored content off, DoH in TRR-only
 mode pinned to Mullvad.
 
-Verified with a local harness before/after: screen spoofed to the window, DPR
+Verified before/after with a local harness: screen spoofed to the window, DPR
 forced, `hardwareConcurrency` 12 → 4, canvas hash changed, DNT/GPC on, and an
-HTTPS page loads with no plaintext DNS fallback. Full details and the gaps are
-in `docs/05-decision.md`.
+HTTPS page loads with no plaintext DNS fallback.
+
+Then driven with Marionette: N=1 origin-attribute test shows Total Cookie
+Protection working (cookie visible at `cookieBehavior = 0`, absent at `5`), the
+content-blocking log shows a real tracker block, and an idle capture shows the
+baseline **still phones home** — so P1 fails and filter-list delivery needs a
+decision. Details in `docs/05-decision.md`.
 
 ## Reproduce
 

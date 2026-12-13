@@ -188,20 +188,29 @@ after the patch:
 | `globalPrivacyControl` | false | true | ours |
 | HTTPS page load, TRR-only | — | `example.com` loads | DoH resolves without plaintext fallback |
 
-**What actually passes:** P4 and P5 partially (RFP is active and normalising,
-but a full harness like CreepJS or Cover Your Tracks has not been run), P6 with
-the usual caveat that "no plaintext DNS" is enforced by `network.trr.mode = 3`
-rather than proven by capture, P7 statically (prefs off), P8 (UA unchanged),
-P9 by construction (prefs live in the engine).
+**What passes:** P2 with a controlled A/B — a cookie set in a third-party frame
+is visible first-party with `cookieBehavior = 0` (`plain=1`) and **absent** with
+`cookieBehavior = 5` (Total Cookie Protection). P4 and P5 partially (RFP is
+active and normalising; no CreepJS/Cover Your Tracks run yet). P6 (TRR-only
+load succeeds). P7 statically. P8 (UA unchanged). P9 by construction.
 
-**What does not have evidence yet:** P1 (idle traffic capture), P2 (two-origin
-cookie partitioning), P3 (tracker block rate against a real list), P10 (Brave
-and Helium on the same harness). Those need a GUI session and live sites.
+**P3 — mechanism works, rate not measured.** The browser's own content-blocking
+log on a local probe shows `analytics.twitter.com` blocked
+(`events = 32768`, `[[32768, true, 1]]`). But the same probe is blocked in a
+stock build too, because standard mode already blocks social trackers — so the
+test cannot discriminate strict from standard, and a real block *rate* needs a
+controlled tracker list, not four hand-picked URLs.
 
-**The finding worth keeping:** Firefox's RFP does not report `UTC`; it reports
-a neutral zone name with the *same offset* (`Atlantic/Reykjavik` for UTC+0).
-That is uniform per offset — everyone at offset 0 reports Reykjavik — but it is
-not the literal UTC the docs assumed. Update the expectation, not the claim.
+**P1 — fails as written.** A fresh profile idling on `about:blank` for 45 s
+opens outbound TLS to Mullvad DoH (`194.242.2.2`) plus Fastly and
+Google-hosted endpoints (`151.101.45.91`, `34.x`, `142.251.x`). Telemetry
+prefs being off does not stop remote-settings list fetches and friends. To get
+to "no unsolicited calls" we must either bundle the filter lists in the build
+(as LibreWolf does with uBO) or serve them from our own host, and decide
+explicitly what stays on.
+
+**Still unmeasured:** P10 (Brave and Helium on the same harness), and the exact
+hostnames behind the P1 connections (needs SNI capture or `about:networking`).
 
 ### E2 results (2026-12-13) — the rebase is cheap *if we stay additive*
 
@@ -273,6 +282,10 @@ testing needs an AppArmor profile or a sysctl change.
 
 - **Language/stack for the chrome code.** Follows from A: JS/TS + CSS, with
   Rust/C++ only if we touch engine-adjacent code. Confirm in E2.
+- **Filter-list delivery is an open decision.** P1 shows a fresh profile still
+  fetches remote settings. Either bundle the lists in the build (LibreWolf's
+  approach) or serve them from the homelab; decide before Phase 3, because it
+  changes both the update channel and the "zero unsolicited calls" claim.
 - **Update channel: self-hosted on the homelab.** Decided 2026-12-13. Signed
   artifacts served over Tailscale HTTPS, no hardcoded vendor URLs, previous
   version kept for rollback. Linux tarball + Windows installer first; Flatpak
@@ -312,3 +325,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 6: E8 skeleton written as a standalone WebExtension (`extension/`) so AI work doesn't block on the fork; keys are session-only pending the keyring host | Owner asked for local/OpenAI/DeepSeek/OpenCode Go support; the extension loads in stock Firefox today |
 | 2026-12-13 | Rev 7: **E2 passed** — two chrome spikes rebased across 10,545 upstream commits with 0 conflicts. Rule recorded: stay additive, never rewrite existing chrome markup | Measured on the real tree, one month apart; see `spike/` |
 | 2026-12-13 | Rev 8: **E3 partial** — 55-pref privacy baseline landed; RFP/DoH/spoofing evidenced, P1–P3/P10 still need a GUI session. DoH provider set to Mullvad; RFP timezone behaviour corrected to offset-preserving spoof | Measured before/after with a local harness |
+| 2026-12-13 | Rev 9: E3 measured further — P2 passes with a controlled A/B; P3 blocking is real but not strict-vs-standard; **P1 fails** (fresh profile still reaches Mozilla/Google/Fastly + DoH). Filter-list delivery added as an open decision | Marionette-driven tests; see E3 results |
