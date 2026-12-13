@@ -57,6 +57,7 @@ with evidence, and experiments E1–E4 have results.
 | [docs/04-privacy-ux.md](docs/04-privacy-ux.md) | What "private" and "great workflow" actually require |
 | [docs/05-decision.md](docs/05-decision.md) | Weighted matrix, recommendation, experiments, risks |
 | [docs/06-ai-surface.md](docs/06-ai-surface.md) | AI assistant requirements: keys, egress, prompt injection, homepage |
+| [docs/07-build-runbook.md](docs/07-build-runbook.md) | E1: toolchain, source, build, run, and the numbers |
 
 ## Ground rules for this repo
 
