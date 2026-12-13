@@ -83,6 +83,11 @@ under 25 GB on `/srv`, incremental rebuild under 10 minutes.
 | Linker OOM / killed | `-j12` on 16 GiB available | Drop `MOZ_MAKE_FLAGS` to `-j6` |
 | `mach` can't find python | Py env not initialised | `./mach --help` once to let it bootstrap its venv |
 | Build writes to `$HOME` | `MOZ_OBJDIR` not picked up | Confirm `MOZCONFIG` points at `build/mozconfig` |
+| `mach` rejects `--no-interactive` | It's a *global* flag | `./mach --no-interactive bootstrap ...`, not `bootstrap --no-interactive` |
+| Bootstrap "succeeds" in ~20 s but installs no compiler | On this tree `install_browser_artifact_mode_packages()` is a **no-op**; deps come from the build's own toolchain artifacts ("234 bootstrappable toolchains") | Don't trust the timing; verify with `mach configure` |
+| `--enable-optimize is not available` | Artifact builds don't accept it | Drop it from the mozconfig |
+| `--disable-updater` unsupported with artifact builds | Downloaded binaries were built with the updater | Drop it; the updater stays |
+| `sudo: a terminal is required` inside bootstrap | mach's `sudo` subprocess doesn't inherit the `sudo -v` cache | Install/verify deps yourself if bootstrap needs root |
 | Artifact build wants a different revision | Prebuilt artifacts are per-revision | Use a release/ESR-ish revision or switch to a full build |
 
 ## 7. The Windows variant (main machine)
@@ -110,4 +115,17 @@ Append one entry per run. Never overwrite a previous entry.
 
 ### 2026-12-13 — `nitro`, first attempt
 
-_Pending._
+Facts as they land:
+
+- Source: `--depth 1` clone of the git mirror → **6.0 GB**, 496,174 files
+- Bootstrap attempt 1: failed in **4 s** — `--no-interactive` is a global
+  mach flag, not a `bootstrap` argument
+- Bootstrap attempt 2: `./mach --no-interactive bootstrap
+  --application-choice="Firefox for Desktop Artifact Mode" --no-agentic-tools`
+  → exit 0 in **20 s**, but that's hollow: it installed `watchman` only and
+  the tree's Linux browser package list is a no-op
+- Root cause of the confusion: artifact mode fetches its own toolchains
+  (`checking for bootstrappable toolchains... 234 found`), so no system
+  compiler is required
+- `mach configure` → three passes to fix the mozconfig: `--enable-optimize`
+  not available, then `--disable-updater` conflicts with artifact builds
