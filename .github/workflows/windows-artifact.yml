@@ -36,6 +36,20 @@ jobs:
           python --version
           where python
 
+      - name: Install MozillaBuild
+        shell: powershell
+        run: |
+          $url = "https://ftp.mozilla.org/pub/mozilla.org/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
+          $exe = "$env:RUNNER_TEMP\MozillaBuildSetup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $exe
+          # NSIS-style silent install; fall back to 7z self-extract flags.
+          Start-Process -FilePath $exe -ArgumentList "/S" -Wait
+          if (-not (Test-Path "C:\mozilla-build\msys\bin\bash.exe")) {
+            Start-Process -FilePath $exe -ArgumentList "-y", "-oC:\mozilla-build" -Wait
+          }
+          if (-not (Test-Path "C:\mozilla-build")) { throw "MozillaBuild install failed" }
+          Get-ChildItem C:\mozilla-build | Select-Object -First 5 Name
+
       - name: Clone Firefox at the pinned base
         run: |
           git clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox
