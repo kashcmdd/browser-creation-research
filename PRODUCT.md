@@ -60,8 +60,16 @@ Undecided: product name (comps use a neutral placeholder), branding, icon.
 
 ## Brand Commitments
 
-None established. The owner asked for "minimalism of Helium" with vertical and
-top tabs, plus a Comet-like home — a behaviour reference, not a visual identity.
+- **Conventional by explicit choice (2026-12-13).** The owner rejected all four
+  world-derived directions — museum wayfinding (the assigned roll), library
+  catalogue, dark-first console, lexicon — and took the standing exit. The
+  browser must read as a working product of its category, not as an artifact of
+  any world. No irony, no smuggled quirk.
+- **Craft bar: Helium and Brave.** Restraint is the identity; execution is the
+  differentiator. Any distinctive character lives in precision, state design
+  and copy, never in ornament or theme.
+- The earlier behaviour reference stands: Helium-style minimalism with vertical
+  *and* top tab modes, plus a Comet-like home. That is behaviour, not styling.
 
 ## Evidence on Hand
 
