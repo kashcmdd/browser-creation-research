@@ -18,6 +18,9 @@ Decided 2026-12-13:
 | Baseline to beat | **Brave + Helium** (our current daily drivers) |
 | Time budget | **2–3 days/week** |
 | Audience | **Us first**, built so it could ship later |
+| Chrome shape | **Minimal (Helium-like)**; vertical **and** top tab modes |
+| AI | **BYO key, off by default**, Comet-style newtab + assistant sidebar |
+| Updates | **Self-hosted on the homelab** |
 
 The wedge, in one line: *RFP-grade fingerprint uniformity plus a
 workflow-shaped chrome is an empty intersection* — Tor/Mullvad have the
@@ -53,6 +56,7 @@ with evidence, and experiments E1–E4 have results.
 | [docs/03-build-paths.md](docs/03-build-paths.md) | Fork vs embed vs from-scratch, costed for Linux + Windows |
 | [docs/04-privacy-ux.md](docs/04-privacy-ux.md) | What "private" and "great workflow" actually require |
 | [docs/05-decision.md](docs/05-decision.md) | Weighted matrix, recommendation, experiments, risks |
+| [docs/06-ai-surface.md](docs/06-ai-surface.md) | AI assistant requirements: keys, egress, prompt injection, homepage |
 
 ## Ground rules for this repo
 

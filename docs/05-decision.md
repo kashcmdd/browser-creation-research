@@ -58,17 +58,23 @@ sum to 100; weighted score normalised to 100.
 
 ```
 ┌─────────────────────────────────────────────┐
-│  our chrome: vertical tree tabs, split view  │  CSS + JS + custom elements
-│  workspaces, command palette, sidebar, theme │  (rebase-tolerant surface)
+│  our chrome: minimal, vertical OR top tabs   │  CSS + JS + custom elements
+│  split view, workspaces, palette, theme      │  (rebase-tolerant surface)
 ├─────────────────────────────────────────────┤
-│  bundled extension: blocking, omnibox rules  │  WebExtensions API
+│  bundled extension: assistant sidebar,       │  WebExtensions API
+│  Comet-style newtab, blocking, omnibox rules │  (AI removable, A8)
 ├─────────────────────────────────────────────┤
 │  prefs / policy / patch set: RFP, TCP, DoH,  │  LibreWolf-style, rebase-cheap
 │  telemetry removed, no sponsored content     │
 ├─────────────────────────────────────────────┤
-│  Gecko (ESR 153 → next ESR) — Mozilla        │  we do not fork the engine
+│  Gecko (rapid, batched rebase) — Mozilla     │  we do not fork the engine
 └─────────────────────────────────────────────┘
 ```
+
+The AI surface deliberately sits in the **extension** layer, not the chrome
+layer. That gives three properties for free: it survives rebases, it can be
+disabled without touching core browsing, and it is written against a public
+API instead of internals. Requirements: [06-ai-surface.md](06-ai-surface.md).
 
 ### Why rapid-batched, not ESR
 
@@ -151,12 +157,15 @@ Each has a pass/fail so "it felt fine" isn't the result.
 | **E5** | Minimal tabbed CEF shell, run P1–P10 and U1–U5 as a control; also record Brave/Helium results on the same harness | Deliverable is the *numbers*, not a pass |
 | **E6** | Windows build + install path on the **physical Windows machine** | Reproducible Windows artifact we can install and drive for a day |
 | **E7** | Memo: what it would take to reach P4 (RFP) on a Chromium fork — enumerate the surfaces (canvas, WebGL, fonts, audio, timers, media, CSS) and the work | Honest estimate with a source for each surface; no implementation |
+| **E8** | AI surface spike: `sidebar_action` panel + `newtab` override, key from OS keyring, one provider, streaming, page-context consent | A1–A3 and A8 pass; A4–A7 specified but not yet built |
 
 E1, E2, E4 are the ones that can kill the recommendation. E3 is expected to
 succeed (LibreWolf exists). E5 is insurance and now doubles as our baseline
 measurement against Brave and Helium. E6 is the gate nobody should skip. E7
 exists so that "Chromium could do it too" is an argument settled by evidence
-rather than vibes.
+rather than vibes. E8 is a feasibility check on the part most likely to be
+deferred and then become urgent — it only needs to prove the plumbing, not
+ship an assistant.
 
 ## 5. Risks
 
@@ -169,14 +178,17 @@ rather than vibes.
 | R5 | RFP breakage makes daily use painful | Medium | Medium | Per-site exception; documented setting; farbling as fallback |
 | R6 | Scope creep into engine building | Medium | Medium | Charter non-goal; engine work lives in a separate research track (Q6) |
 | R7 | Fingerprint "uniqueness" from being a fork | Medium | Medium | Report as Firefox in UA (as LibreWolf/Zen do); test with P8 |
+| R8 | Prompt injection turns the assistant into an exfiltration tool | **High** | **Critical** | Read-only first; page content is data not instructions; confirm every action; no cookie/storage access; kill switch |
+| R9 | AI quietly becomes load-bearing and breaks core browsing | Medium | High | A8 test; AI in the extension layer only; ship the browser with it disabled |
 
 ## 6. Not decided here
 
 - **Language/stack for the chrome code.** Follows from A: JS/TS + CSS, with
   Rust/C++ only if we touch engine-adjacent code. Confirm in E2.
-- **Update channel.** Not implemented yet, but designed as if it will ship to
-  others: signed artifacts, a self-hostable update endpoint, no hardcoded
-  vendor URLs. The homelab can serve it later.
+- **Update channel: self-hosted on the homelab.** Decided 2026-12-13. Signed
+  artifacts served over Tailscale HTTPS, no hardcoded vendor URLs, previous
+  version kept for rollback. Linux tarball + Windows installer first; Flatpak
+  later if it earns its keep. Details belong in a Phase 3 doc.
 - **Name and branding.** Deferred until there's a build worth naming.
 - **Whether we ever move to Servo.** Tracked as Q6; revisit when Servo's
   multiprocess/sandbox story lands on Windows and compatibility closes the gap.
@@ -201,3 +213,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 2: base moves ESR → **rapid, batched (monthly)**; ESR becomes fallback | Owner answers: "latest, batched", 2–3 days/week. Features lag would hurt dogfooding |
 | 2026-12-13 | Rev 2: Windows risk R2 downgraded High → Low | A physical Windows machine exists; local VM ruled out (no KVM on `nitro`) |
 | 2026-12-13 | Rev 2: baseline redefined as Brave + Helium, not stock Firefox; P9/P10 and E7 added | Owner's daily drivers are Chromium forks with privacy features; RFP is the real wedge |
+| 2026-12-13 | Rev 3: UX = minimal + vertical **and** top tabs; AI surface specified as extension layer; E8 added; R8/R9 added; update channel = self-hosted homelab | Owner brief: Helium minimalism with both tab modes, BYO-key AI with a Comet-style home |

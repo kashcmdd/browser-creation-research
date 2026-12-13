@@ -25,6 +25,7 @@ We want a desktop browser, on Linux and Windows, that is:
 | G3 | Deep UX control | Second differentiator, and the part most likely to be *ours* |
 | G4 | Sustainable maintenance | A fork we can't rebase is a dead end in 6 months |
 | G5 | Linux + Windows parity | Both are in scope; no "one platform is a second-class citizen" |
+| G6 | An AI assistant that never weakens privacy | Bring-your-own key, off by default, no page uploads without consent. Enabled by G3's architecture, not bolted on — see [06-ai-surface.md](06-ai-surface.md) |
 
 ## 3. Non-goals (for now)
 
@@ -39,6 +40,10 @@ We want a desktop browser, on Linux and Windows, that is:
   against a global adversary is a different, much heavier product.
 - **A browser for other people.** No distribution, marketing, or support
   burden until it's usable by us daily.
+- **A bundled AI subscription.** BYO key only: no provider account of ours,
+  no proxy, no default model, no AI that is load-bearing for core browsing.
+- **Autonomous agents.** AI actions ship read-only first; anything that
+  clicks, types or submits is confirmed and revocable ([06](06-ai-surface.md)).
 
 ## 4. Constraints
 
@@ -69,14 +74,16 @@ Firefox.
 | Ad/tracker blocking | Shields (`adblock-rust` + filter lists) | uBO bundled, lists on by default | uBO-grade or better |
 | Fingerprinting | Farbling (per-session randomisation) | Chromium defaults | **RFP (uniformity)** |
 | Telemetry | Opt-in | Stripped (ungoogled base) | Stripped |
-| UI | Near-stock Chromium | Minimal, clean | Ours, workflow-shaped |
+| UI | Near-stock Chromium | Minimal, clean | Minimal, with vertical **and** top tab modes |
+| AI assistant | Leo (built-in, cloud, opt-in) | None | BYO key, off by default, local-capable |
 | Platforms | Win/mac/Linux | Win/mac/Linux | Linux + Win |
 
 The gap we're aiming at is the last row of fingerprinting: **no shipping
 browser pairs RFP-grade uniformity with a restructured chrome.** Tor and
 Mullvad have the privacy and stock UI; Zen and Floorp have the UX and
 Firefox's privacy posture; Brave and Helium have the engine economics and
-farbling. The intersection is empty, and that's the product.
+farbling; Comet has an assistant and a cloud account. The intersection —
+private, minimal, workflow-shaped, BYO-key — is empty, and that's the product.
 
 ### Hardware / build environment
 

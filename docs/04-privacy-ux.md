@@ -109,6 +109,8 @@ model* fits how we work. Candidate features, ranked by expected value:
 | U6 | **Tab suspension / aggressive memory control** | Makes 100-tab working sets viable |
 | U7 | **Search/omnibox behaviour we control** | Bangs, prefix routing, local results, no remote suggestions by default |
 | U8 | **Theming as data, not code** | A theme file, not a recompile |
+| U9 | **Both tab modes, first-class** | Vertical (tree) *and* horizontal top bar, switched by preference — not one hidden behind a flag |
+| U10 | **Assistant sidebar, read-only first** | Summarise, explain, find-in-page, then actions later; requirements in [06](06-ai-surface.md) |
 
 Notably, **U1–U5 and U8 are exactly what Zen and Floorp do on Gecko**, and
 they're the strongest argument that the UX goal is achievable without owning
@@ -143,6 +145,25 @@ engineering discipline the project needs.
 | U6 | 100 tabs, 8 GB machine, under 4 GB RSS | measure |
 | U7 | Zero remote requests for omnibox in default config | packet capture while typing |
 | U8 | A theme change requires no rebuild | swap a file, restart, observe |
+| U9 | Tab mode switches live, both survive restart | toggle vertical ↔ top; restart; observe |
+| U10 | AI panel absent and inert on a fresh profile | inspect UI; packet capture; see A1 in [06](06-ai-surface.md) |
+
+### 2.4 The AI surface
+
+The AI panel, the homepage and both tab modes are deliberately designed to be
+**extension + CSS work**, not engine work:
+
+- vertical/top tabs are native preferences (`sidebar.verticalTabs`,
+  `sidebar.revamp`) plus styling;
+- the assistant is a `sidebar_action` panel;
+- the homepage is a `newtab` override.
+
+That matters for two reasons. It keeps the monthly rebase cheap, and it means
+**AI can be removed entirely without touching core browsing** (requirement A8
+in [06](06-ai-surface.md)). The privacy requirements for that surface live in
+doc 06, because they're stricter than the browser's general ones: BYO key,
+keyring storage, per-message egress consent, and prompt injection as a
+first-class threat.
 
 ## Part 3 — The tension to watch
 
