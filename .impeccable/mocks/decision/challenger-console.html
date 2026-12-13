@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Console — challenger</title>
+<style>
+  :root{
+    --bg:#0F1115; --panel:#15181D; --panel2:#191D23; --seam:#242931;
+    --ink:#E7E9ED; --muted:#8A919C; --accent:#7AA2F7; --warn:#E0AF68; --ok:#7DBA7A;
+    --ui:ui-sans-serif,system-ui,"Segoe UI",Roboto,"Liberation Sans",sans-serif;
+    --mono:ui-monospace,"DejaVu Sans Mono","SF Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+  .window{display:grid;grid-template-columns:248px 1fr;height:100vh;overflow:hidden}
+
+  .rail{background:var(--panel);border-right:1px solid var(--seam);display:flex;flex-direction:column;min-width:0}
+  .rail-head{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--seam)}
+  .rail-head b{font-size:10px;letter-spacing:.14em;color:var(--muted);font-weight:600}
+  .rail-head .ws{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--accent);border:1px solid var(--seam);padding:2px 6px}
+
+  .tabs{flex:1;overflow:hidden;padding:6px}
+  .tab{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;height:31px;padding:0 7px;font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid transparent}
+  .tab .dot{width:8px;height:8px;border-radius:50%;background:#3A4048}
+  .tab .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* the isolated destructive zone: separated by a seam, revealed on hover/focus */
+  .tab .zone{width:20px;height:100%;display:grid;place-items:center;border-left:1px solid transparent;color:#5C636E;font-size:14px;opacity:0}
+  .tab:hover .zone,.tab.active .zone{opacity:1;border-left-color:var(--seam)}
+  .tab:hover{background:var(--panel2);color:var(--ink)}
+  .tab.active{background:#1D222A;border-color:#2A303A;color:var(--ink)}
+  .tab.active .dot{background:var(--accent);box-shadow:0 0 0 3px rgba(122,162,247,.12)}
+  .tab.pinned .label{color:#C9D1DE}
+
+  .rail-foot{border-top:1px solid var(--seam);padding:8px 12px;display:grid;gap:6px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .rail-foot div{display:flex;justify-content:space-between}
+  .rail-foot b{color:var(--ink);font-weight:500}
+
+  main{display:flex;flex-direction:column;min-width:0}
+  .bar{display:grid;grid-template-columns:auto auto auto 1fr auto auto auto;height:44px;border-bottom:1px solid var(--seam);background:var(--panel)}
+  .bar > *{border-right:1px solid var(--seam);display:flex;align-items:center;justify-content:center;padding:0 11px}
+  .bar > *:last-child{border-right:0}
+  .icon{background:none;border:0;color:var(--muted);height:100%}
+  .icon:hover{color:var(--ink);background:var(--panel2)}
+  .icon svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .omni{justify-content:flex-start;gap:9px;font-family:var(--mono);font-size:11.5px;color:var(--muted);min-width:0}
+  .omni b{color:var(--ink);font-weight:500}
+  .omni .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shield{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ok);gap:6px}
+  .shield s{width:6px;height:6px;background:var(--ok);display:block;text-decoration:none}
+  .ask{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:.06em}
+
+  .stage{flex:1;display:grid;grid-template-columns:1fr 330px;min-height:0}
+  .page{overflow:hidden;padding:30px 34px 0;min-width:0}
+  .page h1{font-size:26px;letter-spacing:-.02em;font-weight:600;line-height:1.15}
+  .page .deck{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.6;max-width:64ch}
+  .page h2{margin-top:24px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--accent);font-weight:500}
+  .page p{margin-top:8px;font-size:13.5px;line-height:1.68;color:#C8CED8;max-width:74ch}
+  .page code{font-family:var(--mono);font-size:12px;color:#C9D1DE;background:#1B2027;border:1px solid var(--seam);padding:1px 4px}
+  .split{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--seam);margin-top:22px;border:1px solid var(--seam)}
+  .cell{background:var(--panel);padding:12px 14px}
+  .cell h4{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);font-weight:500}
+  .cell p{margin-top:6px;font-size:12.5px;line-height:1.55;color:#C8CED8}
+  .cell .state{margin-top:9px;font-family:var(--mono);font-size:10px}
+  .state.warn{color:var(--warn)} .state.ok{color:var(--ok)}
+
+  .assistant{border-left:1px solid var(--seam);background:var(--panel);display:flex;flex-direction:column}
+  .a-head{padding:11px 12px;border-bottom:1px solid var(--seam);display:flex;align-items:center;gap:8px}
+  .a-head b{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink);font-weight:500}
+  .a-head span{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .a-body{flex:1;padding:12px;display:grid;gap:12px;align-content:start}
+  .msg{font-size:12.5px;line-height:1.6;color:#C8CED8}
+  .msg.me{color:var(--muted);border-left:1px solid var(--seam);padding-left:10px}
+  .msg .who{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--accent);margin-bottom:4px}
+  .a-foot{border-top:1px solid var(--seam);padding:10px 12px;display:flex;gap:8px}
+  .field{flex:1;height:30px;border:1px solid var(--seam);background:var(--bg);font-family:var(--mono);font-size:11px;color:#5C636E;display:flex;align-items:center;padding:0 9px}
+  .send{height:30px;padding:0 12px;background:var(--accent);color:#0B0D10;border:0;font-size:11px;font-weight:600}
+
+  .ask-mobile{display:none}
+  @media (max-width:1180px){
+    .stage{grid-template-columns:1fr}
+    .assistant{display:none}
+    .ask-mobile{display:flex}
+    .page{padding:26px 30px 0}
+  }
+</style>
+</head>
+<body>
+<div class="window">
+  <aside class="rail">
+    <div class="rail-head"><b>TABS</b><span class="ws">02</span></div>
+    <nav class="tabs">
+      <a class="tab active"><span class="dot"></span><span class="label">Servo embedding notes</span><span class="zone">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">October in Servo</span><span class="zone">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">Build runbook — E1</span><span class="zone">×</span></a>
+      <a class="tab pinned"><span class="dot"></span><span class="label">Weather</span><span class="zone">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">Ladybird alpha</span><span class="zone">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">Firefox 159 notes</span><span class="zone">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">uBlock filter syntax</span><span class="zone">×</span></a>
+    </nav>
+    <div class="rail-foot">
+      <div><span>ws</span><b>research</b></div>
+      <div><span>tabs</span><b>7</b></div>
+      <div><span>mem</span><b>1.4 GB</b></div>
+    </div>
+  </aside>
+  <main>
+    <div class="bar">
+      <button class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="icon" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="icon" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 6.1"/><path d="M20 5v6h-6"/></svg></button>
+      <div class="omni"><span class="path">servo.org/blog/2026/11/25/<b>october-in-servo</b></span></div>
+      <div class="shield"><s></s>12 blocked</div>
+      <button class="icon ask-mobile" aria-label="Assistant"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4V6z"/></svg></button>
+      <div class="ask">Ctrl K</div>
+    </div>
+    <div class="stage">
+      <article class="page">
+        <h1>Servo embedding notes</h1>
+        <p class="deck">What Verso’s writeups actually say about putting a Rust engine inside a browser you control.</p>
+        <h2>COMPOSITOR</h2>
+        <p>Servo’s compositor accepts a single rendering context, and the embedder cannot reach it directly — events and messages travel over channels. Multiple windows need multiple contexts.</p>
+        <h2>CHROME</h2>
+        <p>The navbar in Verso is rendered by the engine itself, so postMessage-shaped events do navigation and window control. Anything richer needs a custom DOM surface.</p>
+        <h2>STATUS</h2>
+        <div class="split">
+          <div class="cell"><h4>MULTIPROCESS</h4><p>Linux and macOS only.</p><div class="state ok">shipping</div></div>
+          <div class="cell"><h4>SITE ISOLATION</h4><p>Windows is the outstanding piece.</p><div class="state warn">blocked</div></div>
+          <div class="cell"><h4>WEB COMPAT</h4><p>Years behind Gecko and Blink.</p><div class="state warn">partial</div></div>
+        </div>
+      </article>
+      <aside class="assistant">
+        <div class="a-head"><b>ASSISTANT</b><span>ollama · llama3.1</span></div>
+        <div class="a-body">
+          <div class="msg me">What’s the main blocker for us?</div>
+          <div class="msg"><span class="who">ASSISTANT</span>Sandboxing and site isolation on Windows. The rest is engineering you can schedule; that one is a platform gap.</div>
+          <div class="msg me">And the compositor?</div>
+          <div class="msg"><span class="who">ASSISTANT</span>One context per compositor, so one per window. Verso built its own to get multi-window.</div>
+        </div>
+        <div class="a-foot"><div class="field">ask about this page…</div><button class="send">Send</button></div>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>
