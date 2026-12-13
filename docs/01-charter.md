@@ -52,21 +52,37 @@ We want a desktop browser, on Linux and Windows, that is:
 ### Hardware / build environment
 
 The only build host is `nitro`: i5-11400H (12 threads), 23 GiB RAM
-(~16 GiB available), 61 GB free disk.
+(~16 GiB available). Disk is split across two LVs:
 
-That has consequences we should design around:
+| Mount | Size | Free | Role |
+|---|---|---|---|
+| `/` (`ubuntu-vg-ubuntu-lv`) | 98 GB | 61 GB | OS, repos, small artifacts |
+| `/srv` (`ubuntu-vg-srv`) | 331 GB | 292 GB | **build trees, object dirs, caches** |
 
-| Workload | Fits on nitro? |
+**Disk is not the constraint; RAM is.** Builds must target `/srv` (it's
+`riley`-owned, so no sudo needed) rather than `$HOME` or `/tmp`.
+
+| Workload | Feasible on nitro? |
 |---|---|
-| Firefox **artifact build** (compile only our changed C++/Rust, no link) | Yes — this is the recommended default |
-| Firefox full build, LTO off, `-j8` | Tight but possible; slow |
-| Firefox full build with LTO/PGO | No — needs more RAM and disk than we have |
-| Chromium full build | No — typically needs 100+ GB disk |
-| Windows builds | **No** — no Windows host; needs a VM, a second machine, or CI |
+| Firefox **artifact build** (compile only our changed C++/Rust, no link) | Yes — recommended default. Object dir on `/srv` |
+| Firefox full build, LTO off, `-j8` | Yes, slowly; ~16 GiB RAM is the limit, not disk |
+| Firefox full build with LTO/PGO | Marginal — RAM-bound during link; not the default loop |
+| Chromium full build | Technically yes now (292 GB on `/srv`), but RAM-bound and dominated by maintenance, not bytes |
+| Windows builds | **No** — no Windows host, **and no virtualisation** (see below) |
 | Any cross-compile to Windows | Not realistic for either engine |
 
-> Action: a Windows build path (CI runner or a VM with enough disk) is a
-> **hard prerequisite** for Phase 2, not an afterthought. See risk R2 in
+> **Virtualisation is unavailable.** The CPU exposes no `vmx` flag and the
+> `kvm` modules aren't loaded, so `/dev/kvm` doesn't exist. A Windows VM on
+> `nitro` would run under pure software emulation — unusable for compiling
+> Firefox/Chromium with MSVC. Consequences:
+>
+> - The Windows loop must be **CI (e.g. GitHub Actions)** or a **physical
+>   Windows machine**. Those are the only two options.
+> - E6 in [05-decision.md](05-decision.md) is therefore a CI/physical-hardware
+>   task, not a local-VM task.
+
+> Action: a Windows build path (CI runner or real hardware) is a **hard
+> prerequisite** for Phase 2, not an afterthought. See risk R2 in
 > [05-decision.md](05-decision.md).
 
 ### Operational

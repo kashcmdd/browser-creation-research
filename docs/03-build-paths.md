@@ -61,12 +61,20 @@ ac_add_options --enable-optimize
 ./mach build && ./mach run
 ```
 
-An artifact build compiles only what we change and downloads the rest; it
-fits comfortably in 61 GB and 16 GB RAM. A full non-LTO build fits but is
-slow; LTO/PGO does not fit.
+An artifact build compiles only what we change and downloads the rest. Put the
+object dir and cache on `/srv` (292 GB free, `riley`-owned):
 
-**Windows:** no cross-compile. Needs a Windows VM with ~60 GB, or CI
-(see R2 in [05-decision.md](05-decision.md)).
+```bash
+export MOZ_OBJDIR=/srv/build/firefox/obj
+export CCACHE_DIR=/srv/build/ccache
+```
+
+Then it fits comfortably in RAM, and a full non-LTO build becomes viable too —
+slow, but no longer disk-limited. LTO/PGO remains RAM-marginal.
+
+**Windows:** no cross-compile, and **no local VM** — `nitro` has no
+virtualisation (`/dev/kvm` absent, no `vmx` flag), so emulating Windows would
+be unusably slow. The Windows loop is CI or a physical machine, full stop.
 
 **Verdict:** best fit. See [05-decision.md](05-decision.md).
 
@@ -82,8 +90,9 @@ built in web tech on top of Chromium.
 
 **The honest cost.** Everything WordPress-scale about A, amplified:
 
-- Full builds need ~100 GB disk — `nitro` cannot build Chromium at all, so
-  our local loop becomes "wait for CI".
+- Full builds need ~100 GB disk — affordable on `/srv` (292 GB free), but
+  RAM-bound on a 16 GiB-available box and, more importantly, a CI problem:
+  our local loop degrades to "wait for the runner".
 - De-Googling is an ongoing project, not a patch: ungoogled-chromium exists
   because it's hard.
 - Manifest V3 removes the WebRequest blocking capability that a
@@ -203,7 +212,7 @@ sub-project, not the product.
 | Path | Owns engine | Gates | Build on nitro | Privacy ceiling | Realistic time to daily use |
 |---|---|---|---|---|---|
 | A. Gecko fork (ESR) | No | ✅ | ✅ artifact | Highest | Months |
-| B. Chromium fork | No | ✅ | ❌ | Medium | Months, +CI dependency |
+| B. Chromium fork | No | ✅ | ⚠️ disk yes, RAM tight | Medium | Months, +CI dependency |
 | C. CEF embed | No | ✅ | ✅ prebuilt | Medium-low | Weeks |
 | D. Qt WebEngine | No | ✅ | ✅ prebuilt | Medium-low | Weeks |
 | E. Webview shell | No | ❌ | ✅ | Lowest | Days |

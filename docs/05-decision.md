@@ -119,12 +119,12 @@ Each has a pass/fail so "it felt fine" isn't the result.
 
 | ID | Experiment | Pass criteria |
 |---|---|---|
-| **E1** | `mach bootstrap --application-choice=browser` + artifact build + `mach run` on `nitro` | Runnable build in one working day; < 25 GB disk; incremental rebuild < 10 min |
+| **E1** | `mach bootstrap --application-choice=browser` + artifact build + `mach run` on `nitro`, object dir on `/srv` | Runnable build in one working day; < 25 GB on `/srv`; incremental rebuild < 10 min |
 | **E2** | Implement vertical tree tabs + command palette as chrome changes, then re-apply the diff onto a newer ESR point release | Rebase under 2 h, < 200 conflict lines, no engine-C++ edits |
 | **E3** | Port the LibreWolf-style privacy baseline (prefs/patch), run P1–P8 | All 8 pass |
 | **E4** | Bundle a blocking extension; verify it works with no network and makes no remote calls | Works offline; P1 still passes |
 | **E5** | Minimal tabbed CEF shell, run P1–P8 and U1–U5 as a control | Deliverable is the *numbers*, not a pass |
-| **E6** | Windows build + install path (VM or CI) | Reproducible Windows artifact we can install and drive for a day |
+| **E6** | Windows build + install path (CI or physical Windows machine) | Reproducible Windows artifact we can install and drive for a day |
 
 E1, E2, E4 are the ones that can kill the recommendation. E3 is expected to
 succeed (LibreWolf exists). E5 is insurance. E6 is the gate nobody should
@@ -135,7 +135,7 @@ skip.
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
 | R1 | Rebase debt grows past sustainable | Medium | High | ESR base, extension/pref-first, E2 rebase simulation, annual rebase budget |
-| R2 | No viable Windows build loop | **High** | High | Decide CI vs VM *before* Phase 2; treat E6 as a gate, not a task |
+| R2 | No viable Windows build loop | **High** | High | CI **or** a physical Windows machine — local VM ruled out (no KVM/`vmx` on `nitro`); treat E6 as a gate, not a task |
 | R3 | We sit on an ESR past EOL and ship known vulnerabilities | Medium | **Critical** | Track ESR EOL dates; rebase before EOL; if we can't, we must own patch backports |
 | R4 | Mozilla removes more chrome customisation surface | Medium | Medium | Prefer WebExtensions over internal APIs; keep CEF contingency (E5) warm |
 | R5 | RFP breakage makes daily use painful | Medium | Medium | Per-site exception; documented setting; farbling as fallback |
