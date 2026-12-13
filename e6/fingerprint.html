@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fingerprint harness</title>
+<style>
+  body{font:16px/1.5 ui-monospace,monospace;margin:24px;background:#fff;color:#111}
+  h1{font-size:20px;margin:0 0 16px}
+  table{border-collapse:collapse;width:100%;max-width:1100px}
+  th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #ccc;vertical-align:top}
+  th{width:260px;color:#555;font-weight:400}
+  td b{font-size:18px}
+  .flag{font-weight:700}
+</style>
+</head>
+<body>
+<h1>Fingerprint harness</h1>
+<table id="t"><tbody></tbody></table>
+<script>
+const rows = [];
+function add(label, value, flag) {
+  rows.push([label, String(value), Boolean(flag)]);
+}
+
+add("Time zone", Intl.DateTimeFormat().resolvedOptions().timeZone,
+    Intl.DateTimeFormat().resolvedOptions().timeZone === "UTC");
+add("Locale", navigator.language);
+add("Languages", (navigator.languages || []).join(", "));
+add("User agent", navigator.userAgent);
+add("Platform", navigator.platform);
+add("Hardware concurrency", navigator.hardwareConcurrency,
+    navigator.hardwareConcurrency === 2);
+add("Device memory", navigator.deviceMemory ?? "n/a");
+add("Do Not Track", navigator.doNotTrack ?? "n/a", navigator.doNotTrack === "1");
+add("Global Privacy Control", navigator.globalPrivacyControl ?? "n/a",
+    navigator.globalPrivacyControl === true);
+add("screen.width x height", `${screen.width} x ${screen.height}`,
+    screen.width === 1000 && screen.height === 1000);
+add("innerWidth x innerHeight", `${innerWidth} x ${innerHeight}`);
+add("devicePixelRatio", devicePixelRatio, devicePixelRatio === 1);
+add("outerWidth x outerHeight", `${outerWidth} x ${outerHeight}`);
+
+function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+const c = document.createElement("canvas");
+c.width = 300; c.height = 60;
+const ctx = c.getContext("2d");
+ctx.fillStyle = "#f60"; ctx.fillRect(0, 0, 300, 60);
+ctx.fillStyle = "#069"; ctx.font = "18px serif";
+ctx.fillText("Fingerprint me 0123456789", 6, 36);
+add("Canvas hash", hash(c.toDataURL()));
+
+try {
+  const gl = document.createElement("canvas").getContext("webgl");
+  const dbg = gl && gl.getExtension("WEBGL_debug_renderer_info");
+  add("WebGL vendor", dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : "blocked");
+  add("WebGL renderer", dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "blocked");
+} catch (e) { add("WebGL", "error: " + e); }
+
+try {
+  const a = new AudioContext();
+  add("Audio sample rate", a.sampleRate);
+  a.close();
+} catch (e) { add("Audio", "error"); }
+
+add("WebRTC", typeof RTCPeerConnection === "function" ? "available" : "absent");
+
+const tbody = document.querySelector("#t tbody");
+for (const [label, value, flag] of rows) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<th>${label}</th><td><b class="${flag ? "flag" : ""}">${value}</b></td>`;
+  tbody.append(tr);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# MozillaBuild shell: this mozconfig is used by e6/setup.sh.
+
+mk_add_options MOZ_OBJDIR=C:/build/obj
+
+# Artifact build: same as Linux. Compiles the frontend, downloads the engine.
+ac_add_options --enable-artifact-builds
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+ac_add_options --enable-project=browser
+
+# NOTE: --disable-updater is rejected with artifact builds (the downloaded
+# binaries were built with it). Do not add it.

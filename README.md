@@ -58,6 +58,7 @@ with evidence, and experiments E1–E4 have results.
 | [docs/05-decision.md](docs/05-decision.md) | Weighted matrix, recommendation, experiments, risks |
 | [docs/06-ai-surface.md](docs/06-ai-surface.md) | AI assistant requirements: keys, egress, prompt injection, homepage |
 | [docs/07-build-runbook.md](docs/07-build-runbook.md) | E1: toolchain, source, build, run, and the numbers |
+| [e6/](e6/README.md) | E6: the Windows build kit and report template |
 | [extension/](extension/README.md) | The AI surface as a loadable WebExtension (E8 skeleton) |
 
 ## Ground rules for this repo

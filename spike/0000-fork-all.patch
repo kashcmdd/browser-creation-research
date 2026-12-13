@@ -1,0 +1,503 @@
+diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
+index f0d0ffd43d..ddc9d5e75d 100644
+--- a/browser/app/profile/firefox.js
++++ b/browser/app/profile/firefox.js
+@@ -4057,3 +4057,112 @@ pref("distribution.mozillaonline.ignore", true);
+ #ifdef XP_MACOSX
+   pref("browser.macAppMenu.setAsDefaultShown", false);
+ #endif
++
++// ---- fork defaults (spike) ----
++pref("sidebar.revamp", true);
++pref("sidebar.verticalTabs", true);
++pref("toolkit.telemetry.enabled", false);
++pref("toolkit.telemetry.unified", false);
++pref("datareporting.healthreport.uploadEnabled", false);
++pref("datareporting.policy.dataSubmissionEnabled", false);
++pref("browser.newtabpage.enabled", false);
++pref("browser.startup.homepage", "about:blank");
++
++// ---- canon privacy baseline (E3) ----
++// Fingerprinting
++pref("privacy.resistFingerprinting", true);
++pref("privacy.resistFingerprinting.letterboxing", true);
++pref("privacy.resistFingerprinting.block_mozAddonManager", true);
++pref("privacy.resistFingerprinting.autoDeclineNoUserInputCanvasPrompts", true);
++// Tracking protection, strict
++pref("privacy.trackingprotection.enabled", true);
++pref("privacy.trackingprotection.pbmode.enabled", true);
++pref("privacy.trackingprotection.socialtracking.enabled", true);
++pref("privacy.trackingprotection.cryptomining.enabled", true);
++pref("privacy.trackingprotection.fingerprinting.enabled", true);
++pref("privacy.trackingprotection.emailtracking.enabled", true);
++pref("browser.contentblocking.category", "strict");
++// Storage partitioning
++pref("network.cookie.cookieBehavior", 5);
++pref("network.cookie.cookieBehavior.pbmode", 5);
++// Referrer hygiene
++pref("network.http.referer.XOriginPolicy", 2);
++pref("network.http.referer.XOriginTrimmingPolicy", 2);
++// Consent signals
++pref("privacy.globalprivacycontrol.enabled", true);
++pref("privacy.donottrackheader.enabled", true);
++// WebRTC address leak
++pref("media.peerconnection.ice.default_address_only", true);
++// Telemetry, studies, experiments
++pref("toolkit.telemetry.enabled", false);
++pref("toolkit.telemetry.unified", false);
++pref("toolkit.telemetry.archive.enabled", false);
++pref("datareporting.healthreport.uploadEnabled", false);
++pref("datareporting.policy.dataSubmissionEnabled", false);
++pref("app.shield.optoutstudies.enabled", false);
++pref("app.normandy.enabled", false);
++pref("browser.ping-centre.telemetry", false);
++pref("browser.newtabpage.activity-stream.telemetry", false);
++pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
++// Sponsored and suggested content
++pref("browser.newtabpage.activity-stream.showSponsored", false);
++pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
++pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
++pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
++pref("browser.search.suggest.enabled", false);
++pref("browser.urlbar.suggest.searches", false);
++// Region lookup
++pref("browser.region.update.enabled", false);
++
++// DNS over HTTPS: TRR only, no plaintext fallback.
++pref("network.trr.mode", 3);
++pref("network.trr.uri", "https://dns.mullvad.net/dns-query");
++pref("network.trr.custom_uri", "https://dns.mullvad.net/dns-query");
++pref("network.trr.confirmationNS", "skip");
++pref("network.dns.echconfig.enabled", true);
++pref("network.dns.http3_echconfig.enabled", true);
++pref("network.trr.useGET", false);
++
++// ---- fork: no unsolicited remote fetches (P1) ----
++// Remote Settings carries tracking lists, experiments and CRLite. We disable
++// it and take on list delivery ourselves; see docs/05-decision.md.
++pref("services.settings.server", "data:,#Remote Settings is disabled");
++pref("network.captive-portal-service.enabled", false);
++pref("network.connectivity-service.enabled", false);
++pref("browser.safebrowsing.malware.enabled", false);
++pref("browser.safebrowsing.phishing.enabled", false);
++pref("browser.safebrowsing.downloads.enabled", false);
++pref("security.remote_settings.crlite_filters.enabled", false);
++pref("security.remote_settings.intermediates.enabled", false);
++pref("security.OCSP.enabled", 0);
++pref("extensions.getAddons.cache.enabled", false);
++pref("extensions.systemAddon.update.enabled", false);
++pref("browser.search.update", false);
++pref("browser.region.network.url", "");
++pref("browser.region.update.enabled", false);
++pref("browser.urlbar.trending.featureGate", false);
++pref("browser.tabs.groups.smart.enabled", false);
++
++// ---- fork: silence the remaining default channels ----
++pref("toolkit.telemetry.server", "");
++pref("toolkit.telemetry.disableOnUserRequest", true);
++pref("toolkit.telemetry.pioneer-new-studies-available", false);
++pref("datareporting.policy.firstRunURL", "");
++// New tab defaults and feeds
++pref("browser.newtabpage.activity-stream.default.sites", "");
++pref("browser.newtabpage.activity-stream.feeds.topsites", false);
++pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
++pref("browser.newtabpage.activity-stream.feeds.section.highlights", false);
++pref("browser.newtabpage.activity-stream.feeds.snippets", false);
++// Address bar suggestions and Merino
++pref("browser.urlbar.merino.enabled", false);
++pref("browser.urlbar.quicksuggest.enabled", false);
++// Push and media plugins
++pref("dom.push.enabled", false);
++pref("media.gmp-gmpopenh264.enabled", false);
++// Discovery and speculative connections
++pref("browser.discovery.enabled", false);
++pref("browser.places.speculativeConnect.enabled", false);
++pref("network.http.speculative-parallel-limit", 0);
++pref("network.prefetch-next", false);
++pref("network.dns.disablePrefetch", true);
+diff --git a/browser/base/content/browser-main.js b/browser/base/content/browser-main.js
+index e7fa54f3a8..c2addbbbec 100644
+--- a/browser/base/content/browser-main.js
++++ b/browser/base/content/browser-main.js
+@@ -19,6 +19,7 @@
+   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabnote-menu.mjs", { global: "current" });
+   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabs.mjs", { global: "current" });
+   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabsplitview.mjs", { global: "current" });
++  ChromeUtils.importESModule("chrome://browser/content/commandPalette.mjs", { global: "current" });
+   Services.scriptloader.loadSubScript("chrome://browser/content/places/places-menupopup.js", this);
+   Services.scriptloader.loadSubScript("chrome://browser/content/search/autocomplete-popup.js", this);
+   Services.scriptloader.loadSubScript("chrome://browser/content/search/searchbar.js", this);
+diff --git a/browser/base/content/browser.xhtml b/browser/base/content/browser.xhtml
+index cad59bbbcc..83f23b13f0 100644
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -115,6 +115,8 @@
+ 
+   <title data-l10n-id="browser-main-window-default-title"></title>
+ 
++  <link rel="stylesheet" href="chrome://browser/content/commandPalette.css" />
++
+   <script src="chrome://browser/content/global-scripts.js"></script>
+   <script src="chrome://browser/content/browser-main.js"></script>
+ </head>
+diff --git a/browser/base/content/commandPalette.css b/browser/base/content/commandPalette.css
+new file mode 100644
+index 0000000000..62e5918506
+--- /dev/null
++++ b/browser/base/content/commandPalette.css
+@@ -0,0 +1,94 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++/* Spike chrome: the command palette surface, in the canon palette. */
++
++#command-palette-overlay {
++  position: fixed;
++  inset: 0;
++  z-index: 2147483647;
++  display: flex;
++  align-items: flex-start;
++  justify-content: center;
++  padding-top: 12vh;
++  background: rgba(12, 13, 15, 0.32);
++}
++
++#command-palette-overlay[hidden] {
++  display: none;
++}
++
++#command-palette-overlay .cp-box {
++  width: min(620px, 86vw);
++  border: 1px solid #d8d9d4;
++  border-radius: 12px;
++  background: #ffffff;
++  box-shadow: 0 18px 48px rgba(10, 12, 16, 0.28);
++  overflow: hidden;
++  font: 13px/1.4 ui-sans-serif, system-ui, sans-serif;
++  color: #1a1b1e;
++}
++
++#command-palette-overlay .cp-input {
++  width: 100%;
++  border: 0;
++  border-bottom: 1px solid #d8d9d4;
++  padding: 14px 16px;
++  font: inherit;
++  font-size: 15px;
++  color: inherit;
++  background: transparent;
++}
++
++#command-palette-overlay .cp-input:focus {
++  outline: 2px solid #2f6fde;
++  outline-offset: -2px;
++}
++
++#command-palette-overlay .cp-list {
++  margin: 0;
++  padding: 6px;
++  list-style: none;
++  max-height: 320px;
++  overflow-y: auto;
++}
++
++#command-palette-overlay .cp-item {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  padding: 9px 10px;
++  border-radius: 8px;
++  cursor: default;
++}
++
++#command-palette-overlay .cp-item.cp-selected {
++  background: #eef1f8;
++}
++
++#command-palette-overlay .cp-label {
++  flex: 1;
++}
++
++#command-palette-overlay .cp-hint {
++  color: #63666c;
++  font-variant-numeric: tabular-nums;
++}
++
++@media (prefers-color-scheme: dark) {
++  #command-palette-overlay .cp-box {
++    border-color: #2a2d33;
++    background: #1b1d21;
++    color: #e7e8e5;
++  }
++  #command-palette-overlay .cp-input {
++    border-bottom-color: #2a2d33;
++  }
++  #command-palette-overlay .cp-item.cp-selected {
++    background: #272b31;
++  }
++  #command-palette-overlay .cp-hint {
++    color: #9a9da3;
++  }
++}
+diff --git a/browser/base/content/commandPalette.mjs b/browser/base/content/commandPalette.mjs
+new file mode 100644
+index 0000000000..0d88fd0f80
+--- /dev/null
++++ b/browser/base/content/commandPalette.mjs
+@@ -0,0 +1,204 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Spike: a command palette wired directly to the browser window.
++// Deliberately small: no localization, no preferences, no persistence.
++// It exists to put our chrome work into the tree so the rebase can be measured.
++
++const HTML_NS = "http://www.w3.org/1999/xhtml";
++const OVERLAY_ID = "command-palette-overlay";
++
++const ACTIONS = [
++  {
++    id: "new-tab",
++    label: "New tab",
++    hint: "Ctrl+T",
++    run: w => w.gBrowser?.addTab?.("about:newtab"),
++  },
++  {
++    id: "close-tab",
++    label: "Close tab",
++    hint: "Ctrl+W",
++    run: w => w.gBrowser?.removeCurrentTab?.({ animate: false }),
++  },
++  {
++    id: "vertical-tabs",
++    label: "Toggle vertical tabs",
++    hint: "",
++    run: w => {
++      const pref = "sidebar.verticalTabs";
++      Services.prefs.setBoolPref(pref, !Services.prefs.getBoolPref(pref));
++    },
++  },
++  {
++    id: "privacy",
++    label: "Privacy settings",
++    hint: "",
++    run: w => w.gBrowser?.addTab?.("about:preferences#privacy"),
++  },
++  {
++    id: "rfp",
++    label: "Toggle Resist Fingerprinting",
++    hint: "",
++    run: w => {
++      const pref = "privacy.resistFingerprinting";
++      Services.prefs.setBoolPref(pref, !Services.prefs.getBoolPref(pref));
++    },
++  },
++];
++
++function el(doc, tag, props = {}) {
++  const node = doc.createElementNS(HTML_NS, tag);
++  for (const [key, value] of Object.entries(props)) {
++    if (key === "class") {
++      node.className = value;
++    } else {
++      node.setAttribute(key, value);
++    }
++  }
++  return node;
++}
++
++class CommandPalette {
++  constructor(win) {
++    this.win = win;
++    this.doc = win.document;
++    this.index = 0;
++    this.filtered = ACTIONS;
++    this.build();
++  }
++
++  build() {
++    const overlay = el(this.doc, "div", { id: OVERLAY_ID, hidden: "true" });
++    const box = el(this.doc, "div", { class: "cp-box", role: "dialog" });
++    const input = el(this.doc, "input", {
++      class: "cp-input",
++      type: "text",
++      placeholder: "Type a command…",
++      "aria-label": "Command palette",
++    });
++    const list = el(this.doc, "ul", { class: "cp-list" });
++
++    box.append(input, list);
++    overlay.append(box);
++    this.doc.documentElement.append(overlay);
++
++    this.overlay = overlay;
++    this.input = input;
++    this.list = list;
++
++    overlay.addEventListener("mousedown", event => {
++      if (event.target === overlay) {
++        this.close();
++      }
++    });
++    input.addEventListener("input", () => this.render());
++    input.addEventListener("keydown", event => this.onKey(event));
++
++    this.win.addEventListener(
++      "keydown",
++      event => {
++        const accel = event.ctrlKey || event.metaKey;
++        if (accel && !event.shiftKey && event.key.toLowerCase() === "k") {
++          event.preventDefault();
++          event.stopPropagation();
++          this.toggle();
++        }
++      },
++      true
++    );
++  }
++
++  onKey(event) {
++    switch (event.key) {
++      case "Escape":
++        event.preventDefault();
++        this.close();
++        break;
++      case "ArrowDown":
++        event.preventDefault();
++        this.move(1);
++        break;
++      case "ArrowUp":
++        event.preventDefault();
++        this.move(-1);
++        break;
++      case "Enter":
++        event.preventDefault();
++        this.run();
++        break;
++    }
++  }
++
++  move(delta) {
++    if (!this.filtered.length) {
++      return;
++    }
++    this.index = (this.index + delta + this.filtered.length) % this.filtered.length;
++    this.render();
++  }
++
++  run() {
++    const action = this.filtered[this.index];
++    this.close();
++    if (!action) {
++      return;
++    }
++    try {
++      action.run(this.win);
++    } catch (error) {
++      console.error("command palette action failed", action.id, error);
++    }
++  }
++
++  render() {
++    const query = this.input.value.trim().toLowerCase();
++    this.filtered = ACTIONS.filter(a => a.label.toLowerCase().includes(query));
++    this.index = Math.min(this.index, Math.max(0, this.filtered.length - 1));
++
++    this.list.replaceChildren();
++    this.filtered.forEach((action, i) => {
++      const item = el(this.doc, "li", {
++        class: i === this.index ? "cp-item cp-selected" : "cp-item",
++      });
++      item.append(el(this.doc, "span", { class: "cp-label" }));
++      item.firstChild.textContent = action.label;
++      if (action.hint) {
++        const hint = el(this.doc, "span", { class: "cp-hint" });
++        hint.textContent = action.hint;
++        item.append(hint);
++      }
++      item.addEventListener("mousedown", event => {
++        event.preventDefault();
++        this.index = i;
++        this.run();
++      });
++      this.list.append(item);
++    });
++  }
++
++  toggle() {
++    if (this.overlay.hidden) {
++      this.open();
++    } else {
++      this.close();
++    }
++  }
++
++  open() {
++    this.overlay.hidden = false;
++    this.input.value = "";
++    this.index = 0;
++    this.render();
++    this.input.focus();
++  }
++
++  close() {
++    this.overlay.hidden = true;
++  }
++}
++
++if (!window.gCommandPalette) {
++  window.gCommandPalette = new CommandPalette(window);
++}
+diff --git a/browser/base/content/navigator-toolbox.inc.xhtml b/browser/base/content/navigator-toolbox.inc.xhtml
+index 720341041e..01987fc3d2 100644
+--- a/browser/base/content/navigator-toolbox.inc.xhtml
++++ b/browser/base/content/navigator-toolbox.inc.xhtml
+@@ -38,6 +38,7 @@
+       <hbox id="TabsToolbar-customization-target" flex="1">
+         <tabs id="tabbrowser-tabs"
+               is="tabbrowser-tabs"
++              class="canon-tabs"
+               aria-multiselectable="true"
+               setfocus="false"
+               tooltip="tabbrowser-tab-tooltip"
+diff --git a/browser/base/jar.mn b/browser/base/jar.mn
+index 1ab7c6c030..0b3f6798a1 100644
+--- a/browser/base/jar.mn
++++ b/browser/base/jar.mn
+@@ -35,6 +35,8 @@ browser.jar:
+         content/browser/aboutTabCrashed.xhtml         (content/aboutTabCrashed.xhtml)
+         content/browser/blanktab.html                 (content/blanktab.html)
+         content/browser/browser.js                    (content/browser.js)
++        content/browser/commandPalette.mjs            (content/commandPalette.mjs)
++        content/browser/commandPalette.css            (content/commandPalette.css)
+ *       content/browser/browser.xhtml                 (content/browser.xhtml)
+         content/browser/browser-a11yUtils.js          (content/browser-a11yUtils.js)
+         content/browser/browser-addons.js             (content/browser-addons.js)
+diff --git a/browser/themes/shared/tabbrowser/tabs.css b/browser/themes/shared/tabbrowser/tabs.css
+index 341a2d8d7f..810d3a5c7b 100644
+--- a/browser/themes/shared/tabbrowser/tabs.css
++++ b/browser/themes/shared/tabbrowser/tabs.css
+@@ -6,7 +6,7 @@
+   --tabstrip-inner-border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+   --tab-group-suggestions-loading-animation-color-1: color-mix(in srgb, currentColor 5%, transparent);
+   --tab-group-suggestions-loading-animation-color-2: color-mix(in srgb, currentColor 35%, transparent);
+-  --tab-min-height: 32px;
++  --tab-min-height: 34px;
+   /* Size and padding shared by the close and audio buttons in .tab-content.
+      The padding keeps their 12px icons in a 12px content box. Pinned and
+      collapsed tabs show .tab-icon-overlay instead, sized separately. */
+@@ -3687,3 +3687,12 @@ toolbar:not(#TabsToolbar) #firefox-view-button {
+   white-space: nowrap;
+   width: 100%;
+ }
++
++/* Canon chrome: compact tab strip, one accent on the selected tab. */
++.canon-tabs .tabbrowser-tab {
++  border-radius: 8px 8px 0 0;
++}
++.canon-tabs .tabbrowser-tab[selected] .tab-background {
++  background: var(--toolbar-bgcolor);
++  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 12%, transparent);
++}
