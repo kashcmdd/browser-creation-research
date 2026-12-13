@@ -201,18 +201,29 @@ stock build too, because standard mode already blocks social trackers — so the
 test cannot discriminate strict from standard, and a real block *rate* needs a
 controlled tracker list, not four hand-picked URLs.
 
-**P1 — still fails, narrowly.** After disabling remote settings, the
-captive-portal and connectivity probes, Safe Browsing, OCSP and CRLite, a fresh
-profile idling 45 s still opens TLS to three endpoints: `dns.mullvad.net`
-(our DoH, expected), `aus5.mozilla.org` (the app update check — explicitly
-allowed by P1), and `content-signature-2.cdn.mozilla.net` (settings
-signatures — not allowed). Attribution is by SNI on a host-wide capture, and
-the host runs other software, so per-process capture in a network namespace is
-the rigorous version; that is a method limit, not a result.
+**P1 — still fails, narrowly, and now precisely measured.** Using
+`MOZ_LOG=nsHostResolver:5` gives per-process attribution instead of guessing
+from a host-wide capture. Before silencing, a fresh idle profile resolved
+telemetry, Merino suggestions, Push, OpenH264, addons/support and default top
+sites. After `0005-silence-channels.patch`, the resolver list is:
 
-The remaining gap is therefore one endpoint plus our own resolver. Closing it
-means bundling list delivery and stopping signature fetches — the same decision
-as before, now with a much smaller surface to argue about.
+| Host | Reading |
+|---|---|
+| `dns.mullvad.net` | our DoH — expected |
+| `aus5.mozilla.org` | app update check — allowed by P1 |
+| `update.googleapis.com` | component update — hmm |
+| `incoming.telemetry.mozilla.org` + `telemetry-incoming.r53-2…` | telemetry DNS still occurs |
+| `merino.services.mozilla.com` | suggestions, despite `merino.enabled=false` |
+| `content-signature-2.cdn.mozilla.net` | settings signatures |
+
+Important method point: **DNS resolution is not proof of upload.** Resolution can
+happen at component init; only the TLS connections carry data. The honest
+statement is therefore: the surface is down from "many" to six named hosts, two
+of which are allowed, and the remaining four need either endpoint overrides or a
+compile-time change. That is a Phase 3 engineering item, not a pref.
+
+Closing it means endpoint overrides for Merino and telemetry plus bundled list
+delivery to retire the signature fetch — a Phase 3 item, not a pref tweak.
 
 **Still unmeasured:** P10 (Brave and Helium on the same harness), and the exact
 hostnames behind the P1 connections (needs SNI capture or `about:networking`).
@@ -333,3 +344,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 7: **E2 passed** — two chrome spikes rebased across 10,545 upstream commits with 0 conflicts. Rule recorded: stay additive, never rewrite existing chrome markup | Measured on the real tree, one month apart; see `spike/` |
 | 2026-12-13 | Rev 8: **E3 partial** — 55-pref privacy baseline landed; RFP/DoH/spoofing evidenced, P1–P3/P10 still need a GUI session. DoH provider set to Mullvad; RFP timezone behaviour corrected to offset-preserving spoof | Measured before/after with a local harness |
 | 2026-12-13 | Rev 9: E3 measured further — P2 passes with a controlled A/B; P3 blocking is real but not strict-vs-standard; **P1 fails** (fresh profile still reaches Mozilla/Google/Fastly + DoH). Filter-list delivery added as an open decision | Marionette-driven tests; see E3 results |
+| 2026-12-13 | Rev 10: de-Mozilla pass landed (`0005`) and re-measured with `nsHostResolver` logging — surface cut to six named hosts; DNS-vs-upload distinction recorded | Per-process attribution replaced host-wide SNI guessing |

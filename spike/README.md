@@ -67,6 +67,17 @@ After it, an idle profile reaches three hosts: DoH (ours), `aus5.mozilla.org`
 (settings signatures, which P1 does not). Attribution is SNI-based on a
 host-wide capture; see the method note in `docs/05-decision.md`.
 
+## Spike E — silence the default channels
+
+`0005-silence-channels.patch`: telemetry server and Glean endpoints cleared,
+Merino/QuickSuggest off, new-tab top sites and feeds off, Push off, OpenH264
+off, discovery and speculative connections off.
+
+Re-measured with `MOZ_LOG=nsHostResolver:5` (per-process, not host-wide):
+telemetry, Merino, `update.googleapis.com` and `content-signature-2` still
+resolve; `aus5` is the allowed update check and `dns.mullvad.net` is our DoH.
+Resolution is not upload — see the method note in `docs/05-decision.md`.
+
 ## Reproduce
 
 ```bash
