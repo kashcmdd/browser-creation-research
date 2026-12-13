@@ -157,7 +157,7 @@ Each has a pass/fail so "it felt fine" isn't the result.
 | **E5** | Minimal tabbed CEF shell, run P1–P10 and U1–U5 as a control; also record Brave/Helium results on the same harness | Deliverable is the *numbers*, not a pass |
 | **E6** | Windows build + install path on the **physical Windows machine** | Reproducible Windows artifact we can install and drive for a day |
 | **E7** | Memo: what it would take to reach P4 (RFP) on a Chromium fork — enumerate the surfaces (canvas, WebGL, fonts, audio, timers, media, CSS) and the work | Honest estimate with a source for each surface; no implementation |
-| **E8** | AI surface spike: `sidebar_action` panel + `newtab` override, key from OS keyring, one provider, streaming, page-context consent | A1–A3 and A8 pass; A4–A7 specified but not yet built |
+| **E8** | AI surface spike: `sidebar_action` panel + `newtab` override, key from OS keyring, OpenAI-compatible adapter with one hosted preset and one local preset, streaming, page-context consent | A1–A3, A8, A9 pass; A4–A7 specified but not yet built |
 
 E1, E2, E4 are the ones that can kill the recommendation. E3 is expected to
 succeed (LibreWolf exists). E5 is insurance and now doubles as our baseline
@@ -195,13 +195,13 @@ ship an assistant.
 
 ## 7. Next actions
 
-1. Confirm the Windows machine's RAM and free disk, then write it into
-   [01-charter.md](01-charter.md). It is the only E6 input still missing.
-2. Run **E1** on `nitro` (object dir on `/srv`) and append results as a dated
+1. Run **E1** on `nitro` (object dir on `/srv`) and append results as a dated
    entry below.
-3. Run **E2** as a spike branch, not in `main` — twice, to test repeatability.
-4. Run **E5** against Brave and Helium so P10 has a real baseline.
-5. Only then start the chrome implementation for real.
+2. Run **E2** as a spike branch, not in `main` — twice, to test repeatability.
+3. Run **E5** against Brave and Helium so P10 has a real baseline.
+4. Run **E6** on the main Windows machine — MSVC + mozillabuild, ~50 GB free.
+5. Run **E8** once the extension skeleton exists: hosted preset + local preset.
+6. Only then start the chrome implementation for real.
 
 ## Change log
 
@@ -214,3 +214,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 2: Windows risk R2 downgraded High → Low | A physical Windows machine exists; local VM ruled out (no KVM on `nitro`) |
 | 2026-12-13 | Rev 2: baseline redefined as Brave + Helium, not stock Firefox; P9/P10 and E7 added | Owner's daily drivers are Chromium forks with privacy features; RFP is the real wedge |
 | 2026-12-13 | Rev 3: UX = minimal + vertical **and** top tabs; AI surface specified as extension layer; E8 added; R8/R9 added; update channel = self-hosted homelab | Owner brief: Helium minimalism with both tab modes, BYO-key AI with a Comet-style home |
+| 2026-12-13 | Rev 4: Windows = owner's main machine (no spec hunt); AI providers = one OpenAI-compatible adapter + presets (OpenAI, DeepSeek, OpenCode Go, gateways, Ollama/LM Studio/llama.cpp) + custom URL + Anthropic adapter; A9 added | Owner: Windows runs on main; the AI layer must reach local, OpenAI, OpenCode Go and DeepSeek |

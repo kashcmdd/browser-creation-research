@@ -108,13 +108,15 @@ The only build host is `nitro`: i5-11400H (12 threads), 23 GiB RAM
 | Windows VM on `nitro` | No — no `/dev/kvm`, no `vmx`, no qemu |
 | Any cross-compile to Windows | Not realistic for either engine |
 
-> **Windows loop is solved by hardware, not by a VM.** A physical Windows
-> machine is available, so E6 is a local build-and-drive task. `nitro` still
-> cannot host a Windows VM (no virtualisation), which is fine now but worth
-> remembering if we ever want a throwaway test box.
+> **Windows is the owner's main machine.** Builds for Windows are produced and
+> driven there, which also means it's the real dogfooding target — builds get
+> exercised on the machine we actually use, not on a spare box.
 >
-> Action: confirm the Windows machine's RAM and free disk before E6 — a
-> Firefox Windows build wants MSVC + mozillabuild and ~50 GB.
+> `nitro` still cannot host a Windows VM (no virtualisation), which doesn't
+> matter now but rules out throwaway test boxes.
+>
+> Action: nothing blocking. Confirm MSVC + mozillabuild install on the main
+> machine when E6 starts; budget ~50 GB free there.
 
 ### Operational
 

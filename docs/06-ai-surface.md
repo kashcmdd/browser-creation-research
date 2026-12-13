@@ -53,18 +53,37 @@ strong argument for the recommended foundation, not a coincidence.
 
 ## 4. Providers and keys
 
-Provider adapters behind one interface, each just base URL + auth style +
-streaming format:
+**One adapter, many providers.** A provider is a row of configuration, not a
+code path: base URL, auth style, model list, streaming dialect. If adding a
+provider needs code, the design is wrong (requirement A9).
 
-| Adapter | Covers | Notes |
+| Preset | Dialect | Notes |
 |---|---|---|
-| OpenAI-compatible | OpenAI, many hosted providers, most local servers | Default adapter shape; streaming SSE |
-| Anthropic | Claude | Different message format |
-| Local (Ollama / llama.cpp / LM Studio) | Fully offline | Strongest privacy story; requires `localhost` host permission |
+| OpenAI | OpenAI-compatible | Reference shape |
+| DeepSeek | OpenAI-compatible | Same adapter, different base URL |
+| OpenCode Go | OpenAI-compatible (verify in E8) | Our own tooling's provider; if it isn't OpenAI-shaped, it gets a thin adapter |
+| OpenRouter / other gateways | OpenAI-compatible | Lets one key reach many models |
+| Ollama | OpenAI-compatible endpoint | Fully local, offline |
+| LM Studio / llama.cpp | OpenAI-compatible endpoint | Fully local, offline |
+| Anthropic | Own format | Separate adapter: different message shape, headers |
+| **Custom** | User-entered base URL | Always available; no allow-list of hosts |
 
-Model selection, temperature, and system prompt are user-editable. The
-assistant must degrade gracefully to "no model configured" — the browser is
-fully usable with AI off, forever.
+Rules:
+
+- Always allow a **custom base URL**. Presets are conveniences, never
+  restrictions.
+- Fetch `/v1/models` where supported; otherwise the user types a model id.
+  No hardcoded model names beyond the preset defaults.
+- API keys go to the OS keyring via a native-messaging host (libsecret on
+  Linux, DPAPI/Credential Manager on Windows), never to `prefs.js` or
+  `storage.local`.
+- The localhost presets are what make the strongest privacy claim possible:
+  a fully offline assistant. That path must work with the network unplugged.
+- Graceful degradation to "no model configured" is mandatory — the browser is
+  fully usable with AI off, forever.
+
+Model selection, temperature, system prompt and max context are user-editable.
+Nothing about the assistant is hidden or uneditable (AQ7).
 
 ## 5. Context and egress
 
@@ -120,6 +139,7 @@ vector. Mitigations, in order:
 | A6 | Actions require confirmation until allow-listed | drive a page with an injected instruction; nothing happens |
 | A7 | Egress log is local and complete | compare log to capture |
 | A8 | Browser remains fully usable with all AI features removed | disable extension; no core function depends on it |
+| A9 | Adding a provider requires config, not code | add a provider via a JSON row; no rebuild |
 
 A8 is the important one: **AI must never be load-bearing.** If the model
 provider breaks, goes away, or the user turns it off, the browser is unchanged.
@@ -128,9 +148,9 @@ provider breaks, goes away, or the user turns it off, the browser is unchanged.
 
 | # | Question | When it matters |
 |---|---|---|
-| AQ1 | Which provider(s) first — OpenAI-compatible only, or add Anthropic? | Phase 3 |
+| AQ1 | ~~Which provider(s) first?~~ **Answered 2026-12-13:** one OpenAI-compatible adapter with presets (OpenAI, DeepSeek, OpenCode Go, gateways, Ollama/LM Studio/llama.cpp) plus a custom base URL; Anthropic as a second adapter | Done |
 | AQ2 | Keyring via native-messaging host, or accept extension storage with a clear warning? | Phase 3 — affects install complexity |
-| AQ3 | Local model support at launch, or v2? | Phase 3 — strongest privacy story, highest support cost |
+| AQ3 | ~~Local model support at launch?~~ **Answered:** yes, as a preset, because it's the strongest privacy story | Done |
 | AQ4 | Does the assistant ever get *history* access (not just open tabs)? | Phase 3 — big privacy decision |
 | AQ5 | Is `@tab` limited to open tabs, or also saved "spaces"? | Phase 3 |
 | AQ6 | Homepage: search-first with an ask toggle, or ask-first? | Phase 3 — Helium minimal vs Comet |
