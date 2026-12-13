@@ -201,13 +201,18 @@ stock build too, because standard mode already blocks social trackers — so the
 test cannot discriminate strict from standard, and a real block *rate* needs a
 controlled tracker list, not four hand-picked URLs.
 
-**P1 — fails as written.** A fresh profile idling on `about:blank` for 45 s
-opens outbound TLS to Mullvad DoH (`194.242.2.2`) plus Fastly and
-Google-hosted endpoints (`151.101.45.91`, `34.x`, `142.251.x`). Telemetry
-prefs being off does not stop remote-settings list fetches and friends. To get
-to "no unsolicited calls" we must either bundle the filter lists in the build
-(as LibreWolf does with uBO) or serve them from our own host, and decide
-explicitly what stays on.
+**P1 — still fails, narrowly.** After disabling remote settings, the
+captive-portal and connectivity probes, Safe Browsing, OCSP and CRLite, a fresh
+profile idling 45 s still opens TLS to three endpoints: `dns.mullvad.net`
+(our DoH, expected), `aus5.mozilla.org` (the app update check — explicitly
+allowed by P1), and `content-signature-2.cdn.mozilla.net` (settings
+signatures — not allowed). Attribution is by SNI on a host-wide capture, and
+the host runs other software, so per-process capture in a network namespace is
+the rigorous version; that is a method limit, not a result.
+
+The remaining gap is therefore one endpoint plus our own resolver. Closing it
+means bundling list delivery and stopping signature fetches — the same decision
+as before, now with a much smaller surface to argue about.
 
 **Still unmeasured:** P10 (Brave and Helium on the same harness), and the exact
 hostnames behind the P1 connections (needs SNI capture or `about:networking`).
@@ -282,10 +287,12 @@ testing needs an AppArmor profile or a sysctl change.
 
 - **Language/stack for the chrome code.** Follows from A: JS/TS + CSS, with
   Rust/C++ only if we touch engine-adjacent code. Confirm in E2.
-- **Filter-list delivery is an open decision.** P1 shows a fresh profile still
-  fetches remote settings. Either bundle the lists in the build (LibreWolf's
-  approach) or serve them from the homelab; decide before Phase 3, because it
-  changes both the update channel and the "zero unsolicited calls" claim.
+- **Filter-list delivery is an open decision.** P1 shows the browser still
+  contacts `content-signature-2.cdn.mozilla.net` for settings signatures.
+  Either bundle the lists and stop those fetches (LibreWolf's approach) or
+  serve them from the homelab; decide before Phase 3, because it changes both
+  the update channel and the "zero unsolicited calls" claim. Bundling fits the
+  monthly build cadence; the homelab option breaks when off-tailnet.
 - **Update channel: self-hosted on the homelab.** Decided 2026-12-13. Signed
   artifacts served over Tailscale HTTPS, no hardcoded vendor URLs, previous
   version kept for rollback. Linux tarball + Windows installer first; Flatpak

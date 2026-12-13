@@ -56,6 +56,17 @@ content-blocking log shows a real tracker block, and an idle capture shows the
 baseline **still phones home** — so P1 fails and filter-list delivery needs a
 decision. Details in `docs/05-decision.md`.
 
+## Spike D — cut the phone-home surface
+
+`0004-no-remote-fetch.patch` (1 file): disables the captive-portal and
+connectivity probes, Safe Browsing, OCSP, CRLite and region lookup, and pins
+`services.settings.server` to a disabled value.
+
+After it, an idle profile reaches three hosts: DoH (ours), `aus5.mozilla.org`
+(the update check P1 allows), and `content-signature-2.cdn.mozilla.net`
+(settings signatures, which P1 does not). Attribution is SNI-based on a
+host-wide capture; see the method note in `docs/05-decision.md`.
+
 ## Reproduce
 
 ```bash
