@@ -38,30 +38,29 @@ jobs:
 
       - name: Install MozillaBuild
         shell: powershell
-        timeout-minutes: 10
+        timeout-minutes: 30
         run: |
           $url = "https://ftp.mozilla.org/pub/mozilla.org/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
           $exe = "$env:RUNNER_TEMP\MozillaBuildSetup.exe"
-          Invoke-WebRequest -Uri $url -OutFile $exe
 
-          # The installer is a self-extracting archive and does not take /S
-          # headless (it hangs). Extract it with 7-Zip instead.
-          $sevenZip = "C:\Program Files\7-Zip\7z.exe"
-          if (-not (Test-Path $sevenZip)) { throw "7-Zip not found on runner" }
+          # curl reports progress and is far faster than Invoke-WebRequest here;
+          # the earlier 81-minute stall was the download, not the installer.
+          curl.exe -L --retry 3 --retry-delay 5 -o $exe $url
+          if (-not (Test-Path $exe)) { throw "download failed" }
+          $size = (Get-Item $exe).Length
+          Write-Host "installer bytes: $size"
+          if ($size -lt 100MB) { throw "installer looks truncated: $size bytes" }
 
-          $tmp = "C:\mb-tmp"
-          if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
-          & $sevenZip x $exe "-o$tmp" -y | Out-Null
+          Start-Process -FilePath $exe -ArgumentList "/S" -Wait -NoNewWindow
+          Start-Sleep -Seconds 5
 
-          $bash = Get-ChildItem -Path $tmp -Recurse -Filter bash.exe |
-                  Where-Object { $_.FullName -like "*\msys\bin\bash.exe" } |
-                  Select-Object -First 1
-          if (-not $bash) { throw "MozillaBuild layout not recognised after extraction" }
-
-          $root = $bash.FullName.Substring(0, $bash.FullName.Length - "\msys\bin\bash.exe".Length)
-          Move-Item $root "C:\mozilla-build"
-          if (-not (Test-Path "C:\mozilla-build\msys\bin\bash.exe")) { throw "MozillaBuild install failed" }
-          Get-ChildItem C:\mozilla-build | Select-Object -First 5 Name
+          $ok = (Test-Path "C:\mozilla-build\msys2\usr\bin\bash.exe") -or (Test-Path "C:\mozilla-build\msys\bin\bash.exe")
+          if (-not $ok) {
+            Write-Host "layout after install:"
+            if (Test-Path "C:\mozilla-build") { Get-ChildItem C:\mozilla-build | Select-Object Name }
+            throw "MozillaBuild silent install did not produce a usable layout"
+          }
+          Get-ChildItem C:\mozilla-build | Select-Object -First 6 Name
 
       - name: Clone Firefox at the pinned base
         run: |
