@@ -1,0 +1,76 @@
+name: windows-local
+
+# Builds on the owner's Windows machine via a self-hosted runner.
+# Warm source + object dir, so repeat builds are incremental (minutes), and the
+# output lands on the machine itself: C:\build\out\bin\firefox.exe
+#
+# Requires e6/runner-setup.ps1 to have been run once on that machine.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "spike/0000-fork-all.patch"
+      - ".github/workflows/windows-local.yml"
+      - "e6/mozconfig.windows"
+
+env:
+  BASE: a032356c115b51a4e98c62fa6dbb313abd4700f5
+
+jobs:
+  build:
+    runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain (first run only)
+        shell: powershell
+        timeout-minutes: 30
+        run: |
+          if (Test-Path "C:\mozilla-build") { Write-Host "MozillaBuild present"; exit 0 }
+          $exe = "$env:RUNNER_TEMP\MozillaBuildSetup.exe"
+          curl.exe -L --retry 3 --retry-delay 5 -o $exe "https://ftp.mozilla.org/pub/mozilla.org/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
+          Start-Process -FilePath $exe -ArgumentList "/S" -Wait -NoNewWindow
+          Start-Sleep -Seconds 5
+          if (-not ((Test-Path "C:\mozilla-build\msys2\usr\bin\bash.exe") -or (Test-Path "C:\mozilla-build\msys\bin\bash.exe"))) {
+            throw "MozillaBuild install failed"
+          }
+
+      - name: Sync source to the pinned base
+        run: |
+          if not exist C:\build\firefox\.git (
+            git clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox
+          )
+          cd /d C:\build\firefox
+          git fetch --depth 1 origin %BASE%
+          git checkout -f %BASE%
+          git reset --hard %BASE%
+          git clean -fdq
+          mkdir C:\build 2>nul
+          copy /Y "%GITHUB_WORKSPACE%\e6\mozconfig.windows" C:\build\mozconfig.windows
+
+      - name: Apply fork patch
+        run: |
+          cd /d C:\build\firefox
+          git apply "%GITHUB_WORKSPACE%\spike\0000-fork-all.patch"
+
+      - name: Build (incremental)
+        run: |
+          call "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath > %TEMP%\vsdir.txt
+          set /p VSDIR=<%TEMP%\vsdir.txt
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          cd /d C:\build\firefox
+          set MOZCONFIG=C:\build\mozconfig.windows
+          python mach build
+
+      - name: Publish to C:\build\out
+        run: |
+          if exist C:\build\out rmdir /S /Q C:\build\out
+          mkdir C:\build\out
+          xcopy /E /I /Y C:\build\obj\dist\bin C:\build\out\bin >nul
+          dir C:\build\out\bin\firefox.exe
