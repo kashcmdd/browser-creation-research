@@ -38,16 +38,29 @@ jobs:
 
       - name: Install MozillaBuild
         shell: powershell
+        timeout-minutes: 10
         run: |
           $url = "https://ftp.mozilla.org/pub/mozilla.org/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe"
           $exe = "$env:RUNNER_TEMP\MozillaBuildSetup.exe"
           Invoke-WebRequest -Uri $url -OutFile $exe
-          # NSIS-style silent install; fall back to 7z self-extract flags.
-          Start-Process -FilePath $exe -ArgumentList "/S" -Wait
-          if (-not (Test-Path "C:\mozilla-build\msys\bin\bash.exe")) {
-            Start-Process -FilePath $exe -ArgumentList "-y", "-oC:\mozilla-build" -Wait
-          }
-          if (-not (Test-Path "C:\mozilla-build")) { throw "MozillaBuild install failed" }
+
+          # The installer is a self-extracting archive and does not take /S
+          # headless (it hangs). Extract it with 7-Zip instead.
+          $sevenZip = "C:\Program Files\7-Zip\7z.exe"
+          if (-not (Test-Path $sevenZip)) { throw "7-Zip not found on runner" }
+
+          $tmp = "C:\mb-tmp"
+          if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+          & $sevenZip x $exe "-o$tmp" -y | Out-Null
+
+          $bash = Get-ChildItem -Path $tmp -Recurse -Filter bash.exe |
+                  Where-Object { $_.FullName -like "*\msys\bin\bash.exe" } |
+                  Select-Object -First 1
+          if (-not $bash) { throw "MozillaBuild layout not recognised after extraction" }
+
+          $root = $bash.FullName.Substring(0, $bash.FullName.Length - "\msys\bin\bash.exe".Length)
+          Move-Item $root "C:\mozilla-build"
+          if (-not (Test-Path "C:\mozilla-build\msys\bin\bash.exe")) { throw "MozillaBuild install failed" }
           Get-ChildItem C:\mozilla-build | Select-Object -First 5 Name
 
       - name: Clone Firefox at the pinned base
