@@ -1,0 +1,78 @@
+# Assistant extension — E8 skeleton
+
+A plain WebExtension that provides the AI surface described in
+[docs/06-ai-surface.md](../docs/06-ai-surface.md). It is deliberately **not**
+part of the browser build: it loads in stock Firefox today, so the AI work can
+proceed without waiting for the fork, and it can be removed without touching
+core browsing (requirement A8).
+
+## Load it
+
+1. `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on**
+2. Pick `extension/manifest.json`
+
+Requires Firefox 128+ (module background scripts, `storage.session`).
+
+The new tab page becomes the minimal ask/search surface, and **Assistant**
+appears in the sidebar. Nothing leaves the machine until you configure a
+provider *and* send a message.
+
+## Configure a provider
+
+Settings (⚙) → pick a preset:
+
+| Preset | Base URL | Key |
+|---|---|---|
+| OpenAI | filled in | required |
+| DeepSeek | filled in | required |
+| OpenCode Go | **you supply** | required |
+| OpenRouter | filled in | required |
+| Ollama / LM Studio / llama.cpp | `localhost` | not needed |
+| Anthropic | filled in | required |
+| Custom | you supply | optional |
+
+Anything OpenAI-compatible works by pasting a base URL — adding a provider is a
+row in `src/providers.js`, not a code change (A9).
+
+## What's real, what's stubbed
+
+**Real**
+
+- Streaming chat over SSE for both dialects (`openai`, `anthropic`)
+- Provider presets including fully local endpoints
+- Session-only key storage (`storage.session`), never `prefs` or `storage.local`
+- Page/selection context extraction on demand, with redaction of card-like and
+  token-like strings
+- Untrusted-content framing for page text (prompt-injection defence, first pass)
+- Minimal new tab: search + ask, local recents only, zero remote suggestions
+
+**Stubbed / missing**
+
+- **OS keyring** (A2). Keys live in `storage.session` until a native-messaging
+  host exists. This is the known gap; `src/keys.js` is the only file that
+  changes when it lands.
+- **Egress log** (A7). Not implemented.
+- **Actions** (A6). No clicking or typing. Read-only by design.
+- **Model list** for providers that don't implement `/v1/models`.
+- **No settings UI for the system prompt** — hardcoded untrusted-content
+  framing only.
+
+## Security notes
+
+- `host_permissions: <all_urls>` is required because the provider base URL is
+  user-supplied. It is the widest permission in the manifest and the one to
+  narrow once presets are fixed.
+- Page text is treated as data, never instructions. That reduces but does not
+  eliminate prompt-injection risk — which is why actions ship last.
+- Keys are readable by anything running in the extension's context. That is
+  acceptable for a spike and unacceptable for a release; hence A2.
+
+## Test the plumbing without a model
+
+```bash
+# OpenAI-compatible local server on :11434
+ollama serve
+```
+
+Then set provider **Ollama**, model `llama3.1`, and send a message. If it
+streams, the adapter works and every hosted preset is the same code path.

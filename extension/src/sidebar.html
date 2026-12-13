@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Assistant</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="panel">
+    <header>
+      <select id="provider" aria-label="Provider"></select>
+      <button id="toggle-settings" title="Settings" aria-label="Settings">⚙</button>
+    </header>
+
+    <section id="settings" hidden>
+      <label>
+        Base URL
+        <input id="base-url" type="url" placeholder="https://…/v1" spellcheck="false" />
+      </label>
+      <label>
+        Model
+        <input id="model" type="text" placeholder="model id" spellcheck="false" />
+      </label>
+      <label>
+        API key <span id="key-state" class="hint"></span>
+        <input id="api-key" type="password" placeholder="session-only" autocomplete="off" />
+      </label>
+      <div class="row">
+        <button id="save-key">Save key</button>
+        <button id="clear-key">Forget</button>
+        <button id="load-models">List models</button>
+      </div>
+      <p class="hint" id="settings-note"></p>
+    </section>
+
+    <div id="log" aria-live="polite"></div>
+
+    <footer>
+      <div class="ctx">
+        <label><input type="checkbox" id="ctx-page" /> send page text</label>
+        <label><input type="checkbox" id="ctx-selection" checked /> send selection</label>
+      </div>
+      <textarea id="prompt" placeholder="Ask about this page…"></textarea>
+      <div class="row">
+        <button id="cancel" hidden>Stop</button>
+        <button id="send" class="primary">Send</button>
+      </div>
+    </footer>
+
+    <script type="module" src="sidebar.js"></script>
+  </body>
+</html>

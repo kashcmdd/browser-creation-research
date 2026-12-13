@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Assistant",
+  "version": "0.1.0",
+  "description": "Bring-your-own-key assistant sidebar and new tab page. Off until configured.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "assistant@browser-creation-research.local",
+      "strict_min_version": "128.0"
+    }
+  },
+  "permissions": [
+    "storage",
+    "scripting",
+    "tabs",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["src/background.js"],
+    "type": "module"
+  },
+  "sidebar_action": {
+    "default_title": "Assistant",
+    "default_panel": "src/sidebar.html",
+    "default_icon": "icon.svg"
+  },
+  "chrome_url_overrides": {
+    "newtab": "src/newtab.html"
+  },
+  "icons": {
+    "64": "icon.svg"
+  }
+}

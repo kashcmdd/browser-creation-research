@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>New tab</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="newtab">
+    <h1>Ask or search</h1>
+
+    <div class="modes" role="group" aria-label="Mode">
+      <button type="button" data-mode="search" aria-pressed="true">Search</button>
+      <button type="button" data-mode="ask" aria-pressed="false">Ask</button>
+    </div>
+
+    <form id="form">
+      <input id="q" type="text" autocomplete="off" spellcheck="false" autofocus
+             placeholder="Search the web, or ask a question…" aria-label="Query" />
+      <button class="primary" type="submit">Go</button>
+    </form>
+
+    <div id="answer" aria-live="polite"></div>
+    <div id="recents"></div>
+    <p class="privacy">No remote suggestions. No sponsored results. AI is off until you add a key.</p>
+
+    <script type="module" src="newtab.js"></script>
+  </body>
+</html>
