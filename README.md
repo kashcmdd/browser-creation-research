@@ -14,7 +14,14 @@ Decided 2026-12-13:
 | Build strategy | **Research first, then decide** |
 | Primary goals | **Privacy / anti-tracking** + **custom UX / workflow** |
 | Platforms | **Linux + Windows** desktop |
-| Language / stack | TBD — follows from the foundation decision |
+| Engine cadence | **Rapid line, batched rebase (~monthly)**; ESR as fallback |
+| Baseline to beat | **Brave + Helium** (our current daily drivers) |
+| Time budget | **2–3 days/week** |
+| Audience | **Us first**, built so it could ship later |
+
+The wedge, in one line: *RFP-grade fingerprint uniformity plus a
+workflow-shaped chrome is an empty intersection* — Tor/Mullvad have the
+privacy, Zen/Floorp have the UX, Brave/Helium have the engine economics.
 
 "Own browser" here means: we own the chrome, the defaults, the privacy
 pipeline and the update path. It does **not** (yet) mean we own a rendering

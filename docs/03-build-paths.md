@@ -39,15 +39,20 @@ update channel, the whole build. The engine itself is maintained by Mozilla.
 - uBlock Origin runs unmodified — no Manifest V3 fight.
 
 **The honest cost.** Mozilla ships a major every two weeks. Every rebase can
-touch the chrome files we modified, and a fork that drifts too far stops
-being mergeable. Two mitigations, both real:
+touch the chrome files we modified, and a fork that drifts too far stops being
+mergeable. Three mitigations, in the order we'll apply them:
 
-1. **Base on ESR, not rapid.** ESR 153 takes security fixes for a long window
-   without churn. Waterfox demonstrates this trade works.
+1. **Batch the rebase on our own schedule (~monthly)**, riding the rapid line
+   rather than chasing each release, and cherry-picking security fixes in
+   between. This is the chosen cadence: current on features, predictable on
+   work.
 2. **Push our identity into the places rebases don't touch:** a bundled
    WebExtension, `userChrome.css`-class styling, prefs, and autoConfig-style
    defaults — the techniques LibreWolf and Floorp already use — instead of
    editing `browser.xhtml` in twenty places.
+3. **Keep ESR as a documented fallback.** If the monthly tax breaks the
+   budget for two consecutive cycles, we swap the base to ESR and take the
+   feature lag. Waterfox is the proof that this works.
 
 **Build mechanics on `nitro`:**
 
@@ -72,9 +77,9 @@ export CCACHE_DIR=/srv/build/ccache
 Then it fits comfortably in RAM, and a full non-LTO build becomes viable too —
 slow, but no longer disk-limited. LTO/PGO remains RAM-marginal.
 
-**Windows:** no cross-compile, and **no local VM** — `nitro` has no
-virtualisation (`/dev/kvm` absent, no `vmx` flag), so emulating Windows would
-be unusably slow. The Windows loop is CI or a physical machine, full stop.
+**Windows:** no cross-compile, and no local VM on `nitro` (no
+virtualisation). A **physical Windows machine is available**, so E6 is a
+local build-and-drive task. Budget ~50 GB there for MSVC + mozillabuild + obj.
 
 **Verdict:** best fit. See [05-decision.md](05-decision.md).
 
@@ -86,7 +91,9 @@ upstream with a weaker privacy story and a hostile extension transition.
 **Strongest case.** Compatibility is perfect by definition, and the prior art
 is the strongest of any path: Brave proves an in-engine ad blocker and
 fingerprint farbling work commercially; Vivaldi proves a fully custom chrome
-built in web tech on top of Chromium.
+built in web tech on top of Chromium; **Helium proves a two-person team can
+ship a three-platform privacy Chromium fork with its own minimal UI.** Nobody
+can say this path is infeasible for a small team — it's been done twice.
 
 **The honest cost.** Everything WordPress-scale about A, amplified:
 
@@ -98,9 +105,16 @@ built in web tech on top of Chromium.
 - Manifest V3 removes the WebRequest blocking capability that a
   uBlock-Origin-class blocker depends on; Brave had to write `adblock-rust`
   to compensate. We'd be signing up for that.
+- **The killer: Chromium has never shipped RFP.** Our chosen differentiator
+  (uniform reported values) exists in Gecko because Mozilla, Tor and Mullvad
+  built it over years. On Chromium we'd be implementing normalisation across
+  canvas, WebGL, fonts, audio, timers, media and CSS ourselves — and Brave's
+  farbling is the evidence that the people who could have done it chose the
+  cheaper defence instead.
 
-**Verdict:** viable but strictly dominated by A for *our* goals — same
-ownership shape, worse privacy ceiling, much worse build economics.
+**Verdict:** viable, and less infeasible than it looks now that Helium exists
+— but still dominated by A for *our* goals: same ownership shape, no
+fingerprint floor, worse build economics.
 
 ## C. CEF embedding
 
@@ -211,8 +225,8 @@ sub-project, not the product.
 
 | Path | Owns engine | Gates | Build on nitro | Privacy ceiling | Realistic time to daily use |
 |---|---|---|---|---|---|
-| A. Gecko fork (ESR) | No | ✅ | ✅ artifact | Highest | Months |
-| B. Chromium fork | No | ✅ | ⚠️ disk yes, RAM tight | Medium | Months, +CI dependency |
+| A. Gecko fork (rapid, batched) | No | ✅ | ✅ artifact | Highest | Months |
+| B. Chromium fork | No | ✅ | ⚠️ disk yes, RAM tight | Medium (farbling) | Months, +CI dependency |
 | C. CEF embed | No | ✅ | ✅ prebuilt | Medium-low | Weeks |
 | D. Qt WebEngine | No | ✅ | ✅ prebuilt | Medium-low | Weeks |
 | E. Webview shell | No | ❌ | ✅ | Lowest | Days |

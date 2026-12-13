@@ -10,7 +10,7 @@ sum to 100; weighted score normalised to 100.
 
 | Option | Compat (20) | Privacy (20) | UX (15) | L+W (15) | Maint (15) | TTFB (10) | Longev (5) | **Score** |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|--:|
-| **A. Gecko / Firefox fork (ESR)** | 5 | 5 | 5 | 5 | 3 | 3 | 4 | **89.0** |
+| **A. Gecko / Firefox fork (rapid, batched)** | 5 | 5 | 5 | 5 | 3 | 3 | 4 | **89.0** |
 | C. CEF embed | 5 | 3 | 4 | 5 | 3 | 4 | 4 | 80.0 |
 | D. Qt WebEngine | 5 | 3 | 4 | 5 | 3 | 4 | 3 | 79.0 |
 | B. Chromium fork | 5 | 4 | 4 | 5 | 2 | 2 | 3 | 76.0 |
@@ -26,11 +26,17 @@ sum to 100; weighted score normalised to 100.
   view and workspaces; Floorp has multi-row tabs and multiple sidebars; both
   are small teams working in CSS/JS over Gecko. Custom UX on Gecko is *shipped
   prior art*, not a hypothesis.
-- **A gets 3, not 5, on maintenance.** The two-week cadence is real. The 3 is
-  only defensible because of ESR and the extension/pref-first architecture.
-- **B gets 4 on privacy, not 5.** Brave proves an in-engine blocker is
-  possible on Chromium, but storage partitioning and fingerprint
-  normalisation are things we'd build, not inherit.
+- **A gets 3, not 5, on maintenance.** The two-week cadence is real, and
+  rapid-batched makes it monthly rather than annual. The 3 is only defensible
+  because of the extension/pref-first architecture plus ESR as a fallback.
+- **B stays at 76 despite Helium.** Helium proves the *effort* is feasible for
+  two people, which is why B isn't lower. It doesn't move B's privacy score,
+  because Helium ships Chromium's fingerprinting defaults and no RFP — the
+  evidence is that even a team optimising for privacy on Chromium doesn't
+  reach our P4.
+- **B's 4 on privacy is a ceiling, not a score for effort.** Brave proves an
+  in-engine blocker is possible on Chromium, so *blocking* isn't the problem;
+  storage partitioning and fingerprint normalisation would be ours to build.
 - **C and D cap at 3 on privacy** because four of the seven privacy layers in
   [04 §1.2](04-privacy-ux.md) need engine control.
 - **H scores high on privacy/UX and dies on compatibility and time.**
@@ -40,9 +46,13 @@ sum to 100; weighted score normalised to 100.
 
 ## 2. Recommendation
 
-> **Build on Gecko, as a fork of Firefox on the ESR line, with our identity
-> expressed primarily as prefs, patch set, a bundled extension, and CSS/JS
-> chrome — in that order.**
+> **Build on Gecko, as a fork of Firefox on the rapid line with a batched
+> (~monthly) rebase, with our identity expressed primarily as prefs, patch
+> set, a bundled extension, and CSS/JS chrome — in that order.**
+>
+> **The one-line reason:** RFP-grade fingerprint uniformity exists in Gecko
+> and has never shipped in Chromium, and it is the differentiator we chose.
+> Everything else follows from that.
 
 ### The shape of the thing
 
@@ -60,22 +70,32 @@ sum to 100; weighted score normalised to 100.
 └─────────────────────────────────────────────┘
 ```
 
-### Why ESR and not rapid
+### Why rapid-batched, not ESR
 
-Mozilla's rapid track ships a major every two weeks. A fork that chases that
-spends its entire life merging. ESR gives us a **known base, security fixes
-without feature churn, and a predictable annual rebase** — with the option to
-cherry-pick individual upstream fixes if a specific bug matters.
+Mozilla ships a major every two weeks. Two coherent ways to survive that:
 
-Waterfox is the precedent: ESR-based, maintainable by a very small team, at
-the cost of running a version behind on web features. We accept that cost
-because G1 is about "sites work", not "we shipped today's CSS feature".
+| | ESR (Waterfox model) | **Rapid, batched (chosen)** |
+|---|---|---|
+| Web features | Runs behind | Current within ~a month |
+| Rebase work | Once a year | Monthly, small |
+| Security fixes | Free, from ESR line | Must cherry-pick between rebases |
+| Failure mode | Slowly obsolete | Rebase debt compounds |
+| Fits 2–3 days/week? | Comfortably | Yes, if the chrome is rebase-cheap |
+
+We chose rapid-batched because the browser is meant to be dogfooded and web
+features lag is the fastest way to make it annoying. The trade is that we own
+the cherry-pick duty, and the escape hatch is real: **swap to ESR and take the
+lag** if two consecutive rebase cycles blow the budget. That's a base swap,
+not a rewrite — which is precisely why the chrome architecture has to be
+rebase-cheap (E2).
 
 ### What we explicitly give up
 
-- Being on the newest web features the day Firefox is.
 - The ability to change engine internals without C++/Rust work of our own.
 - Anything Chromium-specific (some enterprise sites, some DRM edge cases).
+- Day-one access to new web features — we're current monthly, not hourly.
+- The Chromium feel. Our daily drivers are Brave and Helium; the new browser
+  will not be Chrome-shaped unless we deliberately make it so.
 
 ### Control experiment
 
@@ -88,24 +108,29 @@ know exactly what we'd trade for it.
 > "A tiny team cannot maintain a Gecko fork. Firefox's chrome is the least
 > stable part of the tree — Mozilla has spent years *removing* customisation
 > surface. You'll spend your time re-applying a 4,000-line patch set to a
-> browser you don't control, and the moment you fall behind an ESR EOL you're
-> shipping known-vulnerable code. CEF gives you the same UX freedom, a
-> prebuilt engine, and you never merge anything."
+> browser you don't control, and between rebases you're shipping
+> known-vulnerable code. Meanwhile Helium is two people and already ships on
+> all three platforms. Do the Chromium thing, ship it, and stop pretending
+> Gecko is cheaper."
 
-This is a serious objection, not a straw man. Three responses, in order of
-strength:
+This is a serious objection, not a straw man — Helium makes it stronger, not
+weaker, and that's exactly why it belongs here in full.
+
+Three responses, in order of strength:
 
 1. **The objection prices the wrong work.** It assumes our identity lives in
    patches. If it lives in a bundled extension + prefs + CSS, a rebase is
    mostly "does the extension API still exist" — and WebExtensions is the one
    Firefox surface Mozilla has consistently *kept*. E2 tests exactly this by
    forcing a rebase and counting conflicts.
-2. **If the objection wins, C wins** — and the matrix says that's a 9-point
-   difference, not a catastrophe. That's why E5 runs in parallel rather than
-   after.
-3. **The UX freedom claim is half true.** CEF gives unlimited UI freedom but
-   a *capped* privacy ceiling, and privacy is half our reason for existing.
-   The objection silently drops G2.
+2. **Helium costs exactly what we don't want to pay.** It ships Chromium's
+   fingerprinting posture: no RFP, no uniformity. If that were acceptable, the
+   right move isn't "fork Chromium" — it's "install Helium". Forking Chromium
+   to reimplement a weaker version of a browser that already exists is the
+   worst of both worlds.
+3. **If the objection still wins, C wins** — and the matrix says that's a
+   9-point difference, not a catastrophe. That's why E5 runs in parallel
+   rather than after.
 
 **Dissent recorded:** if we conclude after Phase 2 that the rebase tax exceeds
 ~2 days per month, the recommendation flips to C, and the privacy plan
@@ -120,23 +145,26 @@ Each has a pass/fail so "it felt fine" isn't the result.
 | ID | Experiment | Pass criteria |
 |---|---|---|
 | **E1** | `mach bootstrap --application-choice=browser` + artifact build + `mach run` on `nitro`, object dir on `/srv` | Runnable build in one working day; < 25 GB on `/srv`; incremental rebuild < 10 min |
-| **E2** | Implement vertical tree tabs + command palette as chrome changes, then re-apply the diff onto a newer ESR point release | Rebase under 2 h, < 200 conflict lines, no engine-C++ edits |
-| **E3** | Port the LibreWolf-style privacy baseline (prefs/patch), run P1–P8 | All 8 pass |
+| **E2** | Implement vertical tree tabs + command palette as chrome changes, then perform a **monthly batched rebase** onto a newer rapid release | Rebase under 6 h, < 400 conflict lines, no engine-C++ edits, repeatable twice |
+| **E3** | Port the LibreWolf-style privacy baseline (prefs/patch), run P1–P10 | All 10 pass |
 | **E4** | Bundle a blocking extension; verify it works with no network and makes no remote calls | Works offline; P1 still passes |
-| **E5** | Minimal tabbed CEF shell, run P1–P8 and U1–U5 as a control | Deliverable is the *numbers*, not a pass |
-| **E6** | Windows build + install path (CI or physical Windows machine) | Reproducible Windows artifact we can install and drive for a day |
+| **E5** | Minimal tabbed CEF shell, run P1–P10 and U1–U5 as a control; also record Brave/Helium results on the same harness | Deliverable is the *numbers*, not a pass |
+| **E6** | Windows build + install path on the **physical Windows machine** | Reproducible Windows artifact we can install and drive for a day |
+| **E7** | Memo: what it would take to reach P4 (RFP) on a Chromium fork — enumerate the surfaces (canvas, WebGL, fonts, audio, timers, media, CSS) and the work | Honest estimate with a source for each surface; no implementation |
 
 E1, E2, E4 are the ones that can kill the recommendation. E3 is expected to
-succeed (LibreWolf exists). E5 is insurance. E6 is the gate nobody should
-skip.
+succeed (LibreWolf exists). E5 is insurance and now doubles as our baseline
+measurement against Brave and Helium. E6 is the gate nobody should skip. E7
+exists so that "Chromium could do it too" is an argument settled by evidence
+rather than vibes.
 
 ## 5. Risks
 
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| R1 | Rebase debt grows past sustainable | Medium | High | ESR base, extension/pref-first, E2 rebase simulation, annual rebase budget |
-| R2 | No viable Windows build loop | **High** | High | CI **or** a physical Windows machine — local VM ruled out (no KVM/`vmx` on `nitro`); treat E6 as a gate, not a task |
-| R3 | We sit on an ESR past EOL and ship known vulnerabilities | Medium | **Critical** | Track ESR EOL dates; rebase before EOL; if we can't, we must own patch backports |
+| R1 | Rebase debt grows past sustainable | Medium | High | Batched monthly rebase, extension/pref-first architecture, E2 measures it twice, ESR as a base-swap fallback |
+| R2 | Windows machine unavailable or too small when E6 lands | Low | High | Confirm RAM/free disk up front; CI runner as backup; E6 is a gate, not a task |
+| R3 | We lag a rebase and ship known-vulnerable code | Medium | **Critical** | Monthly rebase; cherry-pick critical fixes between; hard rule: never more than one month behind a known critical fix |
 | R4 | Mozilla removes more chrome customisation surface | Medium | Medium | Prefer WebExtensions over internal APIs; keep CEF contingency (E5) warm |
 | R5 | RFP breakage makes daily use painful | Medium | Medium | Per-site exception; documented setting; farbling as fallback |
 | R6 | Scope creep into engine building | Medium | Medium | Charter non-goal; engine work lives in a separate research track (Q6) |
@@ -146,17 +174,22 @@ skip.
 
 - **Language/stack for the chrome code.** Follows from A: JS/TS + CSS, with
   Rust/C++ only if we touch engine-adjacent code. Confirm in E2.
-- **Name, branding, update infrastructure.** Irrelevant until there's a build
-  worth updating.
+- **Update channel.** Not implemented yet, but designed as if it will ship to
+  others: signed artifacts, a self-hostable update endpoint, no hardcoded
+  vendor URLs. The homelab can serve it later.
+- **Name and branding.** Deferred until there's a build worth naming.
 - **Whether we ever move to Servo.** Tracked as Q6; revisit when Servo's
   multiprocess/sandbox story lands on Windows and compatibility closes the gap.
 
 ## 7. Next actions
 
-1. Run **E1** on `nitro` and write the results into this doc as a dated entry.
-2. Settle **R2** (Windows loop) — it's the only blocker with no fallback.
-3. Run **E2** as a spike branch, not in `main`.
-4. Only then start the chrome implementation for real.
+1. Confirm the Windows machine's RAM and free disk, then write it into
+   [01-charter.md](01-charter.md). It is the only E6 input still missing.
+2. Run **E1** on `nitro` (object dir on `/srv`) and append results as a dated
+   entry below.
+3. Run **E2** as a spike branch, not in `main` — twice, to test repeatability.
+4. Run **E5** against Brave and Helium so P10 has a real baseline.
+5. Only then start the chrome implementation for real.
 
 ## Change log
 
@@ -164,4 +197,7 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 
 | Date | Change | Why |
 |---|---|---|
-| 2026-12-13 | Initial decision: Gecko/ESR fork recommended; CEF as quantified fallback | Phase 1 research complete; see docs 02–04 |
+| 2026-12-13 | Rev 1: Gecko/ESR fork recommended; CEF as quantified fallback | Phase 1 research complete; see docs 02–04 |
+| 2026-12-13 | Rev 2: base moves ESR → **rapid, batched (monthly)**; ESR becomes fallback | Owner answers: "latest, batched", 2–3 days/week. Features lag would hurt dogfooding |
+| 2026-12-13 | Rev 2: Windows risk R2 downgraded High → Low | A physical Windows machine exists; local VM ruled out (no KVM on `nitro`) |
+| 2026-12-13 | Rev 2: baseline redefined as Brave + Helium, not stock Firefox; P9/P10 and E7 added | Owner's daily drivers are Chromium forks with privacy features; RFP is the real wedge |

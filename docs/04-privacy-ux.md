@@ -47,10 +47,22 @@ browser" goal point at the same answer.
 
 Recommended starting point: **RFP on by default, per-site exemption, plus
 letterboxing**. That's the Tor/Mullvad posture and it's the strongest shipped
-option. Farbling is the fallback if RFP's breakage proves unacceptable in
-daily use — and it's a *setting*, not an architecture, so we can revisit it.
+option.
 
-> Q3 answered: RFP + letterboxing first; farbling as the escape hatch.
+**Why not farbling** (Brave's approach, and the only thing Chromium offers):
+randomising each reported value per session is invisible to users and breaks
+nothing, but it is deliberately a weaker defence — it gives an attacker a
+consistent *distribution* to average out, whereas uniformity gives them one
+value and no signal. Empirical work comparing Tor-style uniformity against
+Brave-style randomisation finds the randomised defence degrades against a
+statistical adversary, and the privacy community's strong-options shortlist is
+Firefox + RFP, not Chromium + farbling.
+
+Farbling stays available as a per-profile fallback if RFP's breakage proves
+unacceptable in daily use. It is a *setting*, not an architecture, so we can
+revisit it — but it is not the default and it is not the claim we make.
+
+> Q3 answered: RFP + letterboxing by default; farbling as the escape hatch.
 
 ### 1.4 Acceptance tests
 
@@ -64,10 +76,21 @@ daily use — and it's a *setting*, not an architecture, so we can revisit it.
 | P6 | DoH enabled, no plaintext DNS fallback | force a resolution, capture port 53 | No plaintext egress |
 | P7 | No sponsored content anywhere in the chrome | inspect new-tab page, search suggestions, update UI | None present |
 | P8 | Clean profile is not identifiable as *our* browser | UA, TLS fingerprint, feature set vs stock | Plausible as Firefox, or deliberately generic |
+| P9 | Fingerprint normalisation happens in the engine, not via injected JS | inspect how values are produced | No JS/CSS injection-based spoofing on the fingerprint path |
+| P10 | Beats the baseline (Brave Shields + Helium defaults) on blocking and fingerprinting | same harness run against Brave and Helium | Better on both, or explicitly documented where not |
 
 P8 matters more than it looks: a fork that advertises itself in the UA is
 *fingerprintable by definition*, which is why LibreWolf-class browsers tell
 sites they're Firefox. Zen and Floorp do the same.
+
+P9 is the requirement that quietly rules out the embedding paths. Spoofing
+`navigator`, canvas and media from injected JS is itself a detectable signal,
+and it can't touch TLS, CSS media queries, or timing. Normalisation has to
+happen where the value is produced — which means engine-level, which means
+forking a browser, not wrapping one.
+
+P10 keeps us honest about the actual bar. It is not "better than stock
+Firefox"; it is "better than what we use today", which is Brave and Helium.
 
 ## Part 2 — Custom UX / workflow
 
@@ -145,3 +168,5 @@ Resolutions, in order of preference:
 - LibreWolf defaults and RFP tradeoffs — <https://librewolf.net/docs/faq/>
 - Firefox Total Cookie Protection / ETP — Mozilla support docs
 - Firefox tab unloading — <https://wiki.mozilla.org/Platform/Storage/UnloadTabs>
+- Uniform vs randomised fingerprint defence (empirical) — <https://dl.acm.org/doi/10.1145/3696410.3714713>
+- Helium (ungoogled-chromium base, bundled uBO, minimal UI) — <https://github.com/imputnet/helium>

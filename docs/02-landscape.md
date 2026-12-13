@@ -109,6 +109,7 @@ answer to "how much do you own?"
 | Product | Base | What they own | Privacy angle | UX angle |
 |---|---|---|---|---|
 | **Brave** | Chromium fork | Patches, Shields, update channel | adblock-rust + filter lists, fingerprint "farbling" (randomised per-session values), telemetry opt-in | Mostly stock Chromium chrome |
+| **Helium** | ungoogled-chromium fork | Patch set + minimal UI + update service | Google calls stripped, uBO bundled with community lists, third-party cookies off, **no RFP** | Minimal, distraction-free; GPL-3.0; **two-person team**, Win/mac/Linux, still beta |
 | **Vivaldi** | Chromium + own UI layer | The entire UI, built in HTML/CSS/JS above Chromium | No profiling; tracker/ad blocking | Extremely custom: tab stacks, panels, quick commands, mail/calendar |
 | **LibreWolf** | Firefox, rapid track | Defaults + patch set | Removes telemetry, bundles uBO, RFP on by default, no sponsored content | Stock Firefox |
 | **Tor Browser / Mullvad** | Firefox ESR | Hardening patches + network | RFP + letterboxing (fixed content viewport so window size can't fingerprint), state isolation | Stock-ish |
@@ -135,6 +136,12 @@ answer to "how much do you own?"
    G3, and it directly rebuts "custom UX requires forking Chromium".
 6. **Waterfox**: ESR-based forks trade feature freshness for a maintainable
    cadence — a useful dial for Q1.
+7. **Helium**: a *two-person* team ships a three-platform privacy Chromium
+   fork with a genuinely different UI, GPL-3.0, in beta. This is the strongest
+   single piece of evidence for the Chromium path — the barrier is lower than
+   "Brave has 100 engineers" suggests. Which means: if we fork Chromium, our
+   differentiator cannot be "privacy + minimal UI", because Helium already is
+   that. It has to be something Chromium can't do.
 
 ## 4. Cross-cutting observations
 
@@ -151,6 +158,14 @@ answer to "how much do you own?"
 - **Chromium is where compatibility is defined; Gecko is where privacy
   precedent is defined; Firefox's chrome is where UX precedent is defined.**
   Only one option sits at all three intersections.
+- **Uniformity beats randomisation on the available evidence.** Brave's
+  farbling deliberately randomises instead of standardising, and empirical
+  comparisons of Tor-style uniformity against Brave-style randomisation find
+  the randomised defence degrades under a statistical adversary. The privacy
+  community's own shortlist of strong options is Firefox + RFP (Tor, Mullvad,
+  LibreWolf) — Chromium appears only with farbling. Put bluntly: *the single
+  capability we've chosen as our differentiator is the one Chromium has never
+  shipped.*
 
 ## Sources
 
@@ -163,3 +178,8 @@ answer to "how much do you own?"
 - Firefox forks compared, 2026 (bases, platforms, features) — <https://blog.openreplay.com/firefox-forks-2026/>
 - Firefox release cadence change (two-week majors, ESR 153) — <https://blog.mozilla.org/sumo/2026/08/19/firefox-new-release-cadence-and-what-to-expect/>
 - WebKitGTK / system webview frontends — <https://github.com/ambroise-leclerc/WebFront/issues/253>
+- Helium browser — <https://helium.computer/> · source <https://github.com/imputnet/helium>
+- Helium review (ungoogled base, uBO, 2-person team, GPL-3.0) — <https://browserwall.org/browsers/helium>
+- Brave fingerprinting protections (farbling) — <https://github.com/brave/brave-browser/wiki/Fingerprinting-Protections>
+- Empirical comparison of uniform (Tor) vs randomised (Brave) defences — <https://dl.acm.org/doi/10.1145/3696410.3714713>
+- "Only two strong options: Firefox + RFP (Mullvad/Tor)" — <https://discuss.privacyguides.net/t/is-it-possible-that-brave-has-stronger-fingerprinting-protection-than-firefox/17075>

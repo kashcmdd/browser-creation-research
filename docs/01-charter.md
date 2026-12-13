@@ -44,10 +44,39 @@ We want a desktop browser, on Linux and Windows, that is:
 
 ### Team and time
 
-- Effectively a very small team. Any option that assumes "we'll just keep up
-  with upstream" needs to say how many hours per month that costs.
-- Research is time-boxed; a path that can't show a working build in weeks is
-  not a Phase 2 candidate.
+- **2–3 days/week** of focused work. Enough for a batched rebase plus real
+  chrome work; not enough for engine maintenance, and not enough to stumble.
+- Audience: **us first, others later**. Nothing needs signing or distribution
+  yet, but no decision should be one we'd have to unmake to ship later —
+  update channel, prefs layout and branding are designed as if they'll ship.
+
+### Cadence decision (2026-12-13)
+
+- Base on the **rapid** line, not ESR: rebase **batched on our own schedule**
+  (~monthly), cherry-pick security fixes in between.
+- ESR remains the documented fallback — it is a base swap, not an
+  architecture change, so it can be taken later without redoing the chrome.
+- Consequence: the monthly rebase is now the project's single largest
+  recurring cost, and E2 measures it directly.
+
+### What we must beat (the actual baseline)
+
+Our daily drivers are **Brave** and **Helium**. That's the bar, not stock
+Firefox.
+
+| Capability | Brave | Helium | Our target |
+|---|---|---|---|
+| Ad/tracker blocking | Shields (`adblock-rust` + filter lists) | uBO bundled, lists on by default | uBO-grade or better |
+| Fingerprinting | Farbling (per-session randomisation) | Chromium defaults | **RFP (uniformity)** |
+| Telemetry | Opt-in | Stripped (ungoogled base) | Stripped |
+| UI | Near-stock Chromium | Minimal, clean | Ours, workflow-shaped |
+| Platforms | Win/mac/Linux | Win/mac/Linux | Linux + Win |
+
+The gap we're aiming at is the last row of fingerprinting: **no shipping
+browser pairs RFP-grade uniformity with a restructured chrome.** Tor and
+Mullvad have the privacy and stock UI; Zen and Floorp have the UX and
+Firefox's privacy posture; Brave and Helium have the engine economics and
+farbling. The intersection is empty, and that's the product.
 
 ### Hardware / build environment
 
@@ -68,22 +97,17 @@ The only build host is `nitro`: i5-11400H (12 threads), 23 GiB RAM
 | Firefox full build, LTO off, `-j8` | Yes, slowly; ~16 GiB RAM is the limit, not disk |
 | Firefox full build with LTO/PGO | Marginal — RAM-bound during link; not the default loop |
 | Chromium full build | Technically yes now (292 GB on `/srv`), but RAM-bound and dominated by maintenance, not bytes |
-| Windows builds | **No** — no Windows host, **and no virtualisation** (see below) |
+| Windows builds | **Yes** — a physical Windows machine exists (resolved 2026-12-13) |
+| Windows VM on `nitro` | No — no `/dev/kvm`, no `vmx`, no qemu |
 | Any cross-compile to Windows | Not realistic for either engine |
 
-> **Virtualisation is unavailable.** The CPU exposes no `vmx` flag and the
-> `kvm` modules aren't loaded, so `/dev/kvm` doesn't exist. A Windows VM on
-> `nitro` would run under pure software emulation — unusable for compiling
-> Firefox/Chromium with MSVC. Consequences:
+> **Windows loop is solved by hardware, not by a VM.** A physical Windows
+> machine is available, so E6 is a local build-and-drive task. `nitro` still
+> cannot host a Windows VM (no virtualisation), which is fine now but worth
+> remembering if we ever want a throwaway test box.
 >
-> - The Windows loop must be **CI (e.g. GitHub Actions)** or a **physical
->   Windows machine**. Those are the only two options.
-> - E6 in [05-decision.md](05-decision.md) is therefore a CI/physical-hardware
->   task, not a local-VM task.
-
-> Action: a Windows build path (CI runner or real hardware) is a **hard
-> prerequisite** for Phase 2, not an afterthought. See risk R2 in
-> [05-decision.md](05-decision.md).
+> Action: confirm the Windows machine's RAM and free disk before E6 — a
+> Firefox Windows build wants MSVC + mozillabuild and ~50 GB.
 
 ### Operational
 
