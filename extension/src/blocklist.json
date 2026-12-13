@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "updated": "2026-12-13",
+  "note": "Bundled with the extension so blocking does not depend on a remote list service. Keep it small and auditable; a full list engine is Phase 3.",
+  "domains": [
+    "doubleclick.net",
+    "google-analytics.com",
+    "googletagmanager.com",
+    "googleadservices.com",
+    "googlesyndication.com",
+    "scorecardresearch.com",
+    "hotjar.com",
+    "mixpanel.com",
+    "segment.io",
+    "amplitude.com",
+    "analytics.twitter.com",
+    "ads.linkedin.com",
+    "127.0.0.2"
+  ]
+}

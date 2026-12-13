@@ -194,7 +194,14 @@ is visible first-party with `cookieBehavior = 0` (`plain=1`) and **absent** with
 active and normalising; no CreepJS/Cover Your Tracks run yet). P6 (TRR-only
 load succeeds). P7 statically. P8 (UA unchanged). P9 by construction.
 
-**P3 — mechanism works, rate not measured.** The browser's own content-blocking
+**P3 — bundled blocking works; Mozilla's rate still unmeasured.** The
+extension's own blocker, installed in a real browser, cancels a request to a
+host on the bundled list while a control request on the same page still loads
+(`tracker: error`, `control: loaded`), with extension-off as the control. That
+is blocking plus bundled delivery, independent of any list service. What is
+still unmeasured is Firefox's own ETP *rate*, below.
+
+**P3 (Firefox ETP) — mechanism works, rate not measured.** The browser's own content-blocking
 log on a local probe shows `analytics.twitter.com` blocked
 (`events = 32768`, `[[32768, true, 1]]`). But the same probe is blocked in a
 stock build too, because standard mode already blocks social trackers — so the
@@ -345,3 +352,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 8: **E3 partial** — 55-pref privacy baseline landed; RFP/DoH/spoofing evidenced, P1–P3/P10 still need a GUI session. DoH provider set to Mullvad; RFP timezone behaviour corrected to offset-preserving spoof | Measured before/after with a local harness |
 | 2026-12-13 | Rev 9: E3 measured further — P2 passes with a controlled A/B; P3 blocking is real but not strict-vs-standard; **P1 fails** (fresh profile still reaches Mozilla/Google/Fastly + DoH). Filter-list delivery added as an open decision | Marionette-driven tests; see E3 results |
 | 2026-12-13 | Rev 10: de-Mozilla pass landed (`0005`) and re-measured with `nsHostResolver` logging — surface cut to six named hosts; DNS-vs-upload distinction recorded | Per-process attribution replaced host-wide SNI guessing |
+| 2026-12-13 | Rev 11: **bundled blocker** shipped in the extension (`webRequest` + `src/blocklist.json`); A/B shows block + control. Filter-list delivery for *our* blocking is decided: bundled. Mozilla's own lists remain the open item | Installed and tested in a real browser |

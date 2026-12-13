@@ -38,6 +38,9 @@ row in `src/providers.js`, not a code change (A9).
 
 **Real**
 
+- **Bundled blocker**: `webRequest` cancellation against `src/blocklist.json`,
+  shipped with the extension so blocking never depends on a remote list
+  service. Subresources only; navigation is untouched.
 - Streaming chat over SSE for both dialects (`openai`, `anthropic`)
 - Provider presets including fully local endpoints
 - Session-only key storage (`storage.session`), never `prefs` or `storage.local`
@@ -56,6 +59,18 @@ row in `src/providers.js`, not a code change (A9).
 - **Model list** for providers that don't implement `/v1/models`.
 - **No settings UI for the system prompt** — hardcoded untrusted-content
   framing only.
+
+## Blocker test (A/B)
+
+The extension is installed with `Addons(m).install(path, temp=True)` and a page
+requests one control image and one image on a host in the bundled list:
+
+| | control (`127.0.0.1`) | listed host (`127.0.0.2`) |
+|---|---|---|
+| extension off | loaded | **loaded** |
+| extension on | loaded | **error** |
+
+That is the bundled-list claim, proven without Mozilla's list service.
 
 ## Security notes
 

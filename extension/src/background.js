@@ -9,6 +9,7 @@
 import { PRESETS, resolvePreset } from "./providers.js";
 import { streamChat, listModels } from "./ai.js";
 import { setKey, getKey, hasKey, clearKey } from "./keys.js";
+import { startBlocker, blockerState } from "./blocker.js";
 
 const CONFIG_KEY = "config";
 
@@ -92,6 +93,10 @@ browser.runtime.onMessage.addListener(async (msg) => {
       return { ok: true };
     }
 
+    case "blocker": {
+      return blockerState();
+    }
+
     case "models": {
       const preset = resolvePreset(msg.provider);
       const key = await getKey(msg.provider);
@@ -173,4 +178,9 @@ browser.runtime.onConnect.addListener((port) => {
       port.postMessage({ type: "error", text: String(error.message || error) });
     }
   });
+});
+
+// Start the bundled blocker. Failure must not break the assistant.
+startBlocker().catch(error => {
+  console.error("blocker failed to start", error);
 });
