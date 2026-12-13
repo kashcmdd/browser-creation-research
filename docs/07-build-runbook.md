@@ -59,21 +59,39 @@ edit are the number that matters, not the first build.
 
 Fill this in when the run completes. Numbers, not adjectives.
 
-| Metric | Value |
+| Metric | Value (`nitro`, 2026-12-13) |
 |---|---|
-| Bootstrap wall-clock | |
-| Bootstrap disk used | |
-| Clone wall-clock | |
-| Clone disk used | |
-| First `mach build` wall-clock | |
-| Object dir size after first build | |
-| `./mach run` starts a window | yes / no |
-| Incremental rebuild after touching `browser.xhtml` | |
-| Incremental rebuild after touching a `.js` chrome file | |
-| Total disk `/srv` after build | |
+| Bootstrap wall-clock | **20 s** (hollow — installed `watchman` only) |
+| Toolchain cache (`~/.mozbuild`) | 771 MB |
+| Clone wall-clock | not measured (backgrounded) |
+| Clone disk used | **6.1 GB**, 496,174 files |
+| First `mach build` wall-clock | **27 s** |
+| Object dir after first build | **523 MB** |
+| `./mach run` starts | **yes** — headless, survived a 25 s timeout |
+| Incremental rebuild, `browser.xhtml` touched | **4 s** |
+| Incremental rebuild, `tabbrowser.js` touched | **4 s** |
+| Total `/srv` after build | **~6.6 GB** |
 
-Pass criteria (from the decision doc): runnable build in one working day,
-under 25 GB on `/srv`, incremental rebuild under 10 minutes.
+Pass criteria: runnable build in one working day ✅ (minutes), under 25 GB ✅
+(6.6 GB), incremental rebuild under 10 min ✅ (4 s).
+
+### The finding that matters
+
+Recompilation is not the cost. **4 seconds** to pick up a chrome edit means the
+monthly rebase budget is entirely about *merge conflicts and API drift*, not
+build time. That reframes E2: it isn't testing whether we can afford to build,
+it's testing whether we can afford to merge.
+
+Two environment facts worth carrying forward:
+
+- **Runtime GTK is required even for artifact builds.** Compilation succeeded
+  with no GTK at all; launching failed on `libgtk-3.so.0`. Installed
+  `libgtk-3-0t64` plus the X11/DBus/Pulse runtime set.
+- **The content sandbox can't initialise here.** `unshare(CLONE_NEWPID)`
+  returns `EPERM` because `kernel.apparmor_restrict_unprivileged_userns=1`
+  (Ubuntu 24.04 default). Launch works with
+  `MOZ_DISABLE_CONTENT_SANDBOX=1`, but **sandbox-on privacy testing needs an
+  AppArmor profile or a sysctl change** — relevant to P1–P10, not just E1.
 
 ## 6. Common failure modes
 
@@ -129,3 +147,17 @@ Facts as they land:
   compiler is required
 - `mach configure` → three passes to fix the mozconfig: `--enable-optimize`
   not available, then `--disable-updater` conflicts with artifact builds
+
+**Outcome: E1 passes.**
+
+| | |
+|---|---|
+| First build | 27 s |
+| Object dir | 523 MB |
+| Incremental (chrome) | 4 s |
+| Launch | headless, stable |
+| Total disk | 6.6 GB |
+
+Blockers hit and their fixes are in §6. The one that isn't a build blocker but
+will bite later: the content sandbox needs unprivileged user namespaces, which
+Ubuntu 24.04 restricts by AppArmor policy.

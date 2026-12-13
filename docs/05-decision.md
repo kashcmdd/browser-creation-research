@@ -150,7 +150,7 @@ Each has a pass/fail so "it felt fine" isn't the result.
 
 | ID | Experiment | Pass criteria |
 |---|---|---|
-| **E1** | `mach bootstrap --application-choice=browser` + artifact build + `mach run` on `nitro`, object dir on `/srv` | Runnable build in one working day; < 25 GB on `/srv`; incremental rebuild < 10 min |
+| **E1** | `mach bootstrap --application-choice=browser` + artifact build + `mach run` on `nitro`, object dir on `/srv` | ✅ **Passed 2026-12-13** — 27 s build, 523 MB obj, 4 s incremental, 6.6 GB total, runs headless |
 | **E2** | Implement vertical tree tabs + command palette as chrome changes, then perform a **monthly batched rebase** onto a newer rapid release | Rebase under 6 h, < 400 conflict lines, no engine-C++ edits, repeatable twice |
 | **E3** | Port the LibreWolf-style privacy baseline (prefs/patch), run P1–P10 | All 10 pass |
 | **E4** | Bundle a blocking extension; verify it works with no network and makes no remote calls | Works offline; P1 still passes |
@@ -167,11 +167,33 @@ rather than vibes. E8 is a feasibility check on the part most likely to be
 deferred and then become urgent — it only needs to prove the plumbing, not
 ship an assistant.
 
+### E1 results (2026-12-13) — the important reinterpretation
+
+E1 passed so easily that it changes what we're actually worried about:
+
+| | Chromium fork (estimated) | Gecko fork (measured) |
+|---|---|---|
+| First build | hours, CI-scale | **27 s** |
+| Incremental chrome edit | minutes | **4 s** |
+| Disk | ~100 GB | **6.6 GB** |
+
+Compilation is free. Therefore **the rebase tax is merge conflicts and API
+drift, not build time** — which means E2 is the only experiment that matters
+for R1, and R1 should be re-read as "can we merge monthly", not "can we
+build". A 4-second rebuild also means iteration on chrome is effectively
+instant, so the UX work is not gated by tooling.
+
+Two environment caveats carried into Phase 2: runtime GTK is required to
+launch (`libgtk-3-0t64` and the X11/DBus/Pulse set), and the content sandbox
+cannot start under Ubuntu 24.04's default
+`kernel.apparmor_restrict_unprivileged_userns=1` — so sandbox-on privacy
+testing needs an AppArmor profile or a sysctl change.
+
 ## 5. Risks
 
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| R1 | Rebase debt grows past sustainable | Medium | High | Batched monthly rebase, extension/pref-first architecture, E2 measures it twice, ESR as a base-swap fallback |
+| R1 | Rebase debt grows past sustainable | Medium | High | Batched monthly rebase, extension/pref-first architecture, E2 measures it twice, ESR as a base-swap fallback. E1 showed build cost is negligible (4 s), so this is purely a merge-conflict risk |
 | R2 | Windows machine unavailable or too small when E6 lands | Low | High | Confirm RAM/free disk up front; CI runner as backup; E6 is a gate, not a task |
 | R3 | We lag a rebase and ship known-vulnerable code | Medium | **Critical** | Monthly rebase; cherry-pick critical fixes between; hard rule: never more than one month behind a known critical fix |
 | R4 | Mozilla removes more chrome customisation surface | Medium | Medium | Prefer WebExtensions over internal APIs; keep CEF contingency (E5) warm |
@@ -215,3 +237,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 2: baseline redefined as Brave + Helium, not stock Firefox; P9/P10 and E7 added | Owner's daily drivers are Chromium forks with privacy features; RFP is the real wedge |
 | 2026-12-13 | Rev 3: UX = minimal + vertical **and** top tabs; AI surface specified as extension layer; E8 added; R8/R9 added; update channel = self-hosted homelab | Owner brief: Helium minimalism with both tab modes, BYO-key AI with a Comet-style home |
 | 2026-12-13 | Rev 4: Windows = owner's main machine (no spec hunt); AI providers = one OpenAI-compatible adapter + presets (OpenAI, DeepSeek, OpenCode Go, gateways, Ollama/LM Studio/llama.cpp) + custom URL + Anthropic adapter; A9 added | Owner: Windows runs on main; the AI layer must reach local, OpenAI, OpenCode Go and DeepSeek |
+| 2026-12-13 | Rev 5: **E1 passed** — 27 s build, 523 MB obj, 4 s incremental, 6.6 GB total, headless launch OK. R1 reinterpreted as a merge-conflict risk, not a build-cost risk | Measured on `nitro`; see [07-build-runbook.md](07-build-runbook.md) |
