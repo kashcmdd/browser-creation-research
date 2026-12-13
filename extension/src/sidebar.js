@@ -26,6 +26,7 @@ let port = null;
 let current = null;
 
 function say(text, kind = "") {
+  document.getElementById("empty")?.remove();
   const node = document.createElement("div");
   node.className = `msg ${kind}`.trim();
   node.textContent = text;
@@ -38,9 +39,9 @@ function refreshKeyState() {
   const preset = presets[config.provider] || {};
   el.keyState.textContent = preset.needsKey
     ? config.hasKey
-      ? "· saved for this session"
-      : "· required"
-    : "· not needed for local endpoints";
+      ? "saved for this session"
+      : "required"
+    : "not needed for local endpoints";
   el.settingsNote.textContent = preset.note || "";
   el.baseUrl.placeholder = preset.baseUrl || "https://…/v1";
   el.model.placeholder = preset.defaultModel || "model id";

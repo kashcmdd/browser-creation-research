@@ -1,0 +1,13 @@
+{
+  "name": "assistant-extension",
+  "private": true,
+  "type": "module",
+  "description": "Dev tooling only. The extension itself has no build step and no dependencies.",
+  "scripts": {
+    "preview": "node dev/preview.mjs",
+    "shot": "node dev/screenshot.mjs"
+  },
+  "devDependencies": {
+    "puppeteer": "^26.1.0"
+  }
+}

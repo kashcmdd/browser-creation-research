@@ -67,6 +67,22 @@ row in `src/providers.js`, not a code change (A9).
 - Keys are readable by anything running in the extension's context. That is
   acceptable for a spike and unacceptable for a release; hence A2.
 
+## Preview and screenshot (no Firefox needed)
+
+```bash
+cd extension
+npm install                 # puppeteer, dev only
+node dev/preview.mjs        # generate src/_preview-*.html with a mocked browser.*
+python3 -m http.server 8899 --bind 127.0.0.1 &
+node dev/screenshot.mjs /tmp/shots
+```
+
+Serve the **extension root** (the shim lives in `dev/`). This renders the real
+markup, CSS and JS with a mock WebExtension API, which is how the `hidden`
+attribute bug (`display: grid` beating `[hidden]`) was found. It is not a
+substitute for loading the extension in Firefox — it can't test permissions,
+the real `browser.*` behaviour, or provider calls.
+
 ## Test the plumbing without a model
 
 ```bash

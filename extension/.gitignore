@@ -1,0 +1,3 @@
+# generated preview pages — run `node dev/preview.mjs`
+src/_preview-*.html
+node_modules/
