@@ -1,0 +1,96 @@
+name: windows-artifact
+
+# Builds the fork on a Windows runner and uploads a runnable dist/bin.
+# This replaces the local E6 kit: click "Run workflow" and download the artifact.
+#
+# Base revision is pinned so the fork patch keeps applying. Bump BASE together
+# with the patch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/windows-artifact.yml"
+
+env:
+  BASE: a032356c115b51a4e98c62fa6dbb313abd4700f5
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Disk before
+        shell: powershell
+        run: Get-PSDrive C | Select-Object Used,Free | Format-List
+
+      - name: Toolchain versions
+        run: |
+          git --version
+          python --version
+          where python
+
+      - name: Clone Firefox at the pinned base
+        run: |
+          git clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox
+          cd /d C:\build\firefox
+          git fetch --depth 1 origin %BASE%
+          git checkout %BASE%
+          git log -1 --oneline
+
+      - name: Apply fork patch
+        run: |
+          git -C C:\build\firefox apply "%GITHUB_WORKSPACE%\spike\0000-fork-all.patch"
+          git -C C:\build\firefox status --short
+
+      - name: Write mozconfig
+        run: |
+          mkdir C:\build 2>nul
+          copy "%GITHUB_WORKSPACE%\e6\mozconfig.windows" C:\build\mozconfig.windows
+
+      - name: Set up MSVC environment
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
+          echo VSDIR=%VSDIR%
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+
+      - name: Bootstrap
+        shell: cmd
+        run: |
+          call "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath > %TEMP%\vsdir.txt
+          set /p VSDIR=<%TEMP%\vsdir.txt
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          cd /d C:\build\firefox
+          set MOZCONFIG=C:\build\mozconfig.windows
+          python mach --no-interactive bootstrap --application-choice=browser
+
+      - name: Build
+        shell: cmd
+        run: |
+          call "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath > %TEMP%\vsdir.txt
+          set /p VSDIR=<%TEMP%\vsdir.txt
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+          cd /d C:\build\firefox
+          set MOZCONFIG=C:\build\mozconfig.windows
+          python mach build
+
+      - name: Smoke test
+        shell: cmd
+        run: |
+          dir C:\build\obj\dist\bin\firefox.exe
+          C:\build\obj\dist\bin\firefox.exe --version
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-windows
+          path: C:\build\obj\dist\bin
+          if-no-files-found: error
+          retention-days: 14
