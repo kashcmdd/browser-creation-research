@@ -1,0 +1,58 @@
+# E2 — rebase spikes
+
+Two chrome changes applied to a one-month-old Firefox revision, then rebased
+onto today's `main`. The point was to measure what a monthly batched rebase
+costs us, not to ship a feature.
+
+## Result
+
+| | |
+|---|---|
+| Base | `7970cb8523` — 2026-11-13 |
+| Target | `a032356c11` — 2026-12-12 |
+| Upstream commits | 10,545 |
+| Spike A conflicts | **0** |
+| Spike B conflicts | **0** |
+
+## Spike A — defaults + command palette
+
+`0001-chrome-spike.patch` (6 files, +313 lines):
+
+- `browser/app/profile/firefox.js` — vertical tabs on, telemetry and
+  data-reporting off, blank new tab.
+- `browser/base/content/browser-main.js` — one import line.
+- `browser/base/content/commandPalette.mjs` — new; Accel+K palette, filtered
+  actions, arrow/enter/escape handling, defensive around `gBrowser`.
+- `browser/base/content/commandPalette.css` — new; canon palette, light + dark.
+- `browser/base/content/browser.xhtml` — one stylesheet link.
+- `browser/base/jar.mn` — two packaging rows.
+
+## Spike B — restyle existing markup
+
+`0002-tabstrip-spike.patch` (2 files):
+
+- `browser/base/content/navigator-toolbox.inc.xhtml` — a class on
+  `<tabs id="tabbrowser-tabs">`.
+- `browser/themes/shared/tabbrowser/tabs.css` — `--tab-min-height` 32 → 34 and
+  two rules scoped to `.canon-tabs`.
+
+Both files had 26 upstream commits in the window and still applied cleanly,
+because the edits sit in regions upstream did not touch.
+
+## Reproduce
+
+```bash
+cd /srv/build/firefox
+git switch -c spike/chrome 7970cb8523
+git am /path/to/0001-chrome-spike.patch
+export MOZCONFIG=~/opencode-work/browser-creation-research/build/mozconfig
+touch /srv/build/obj/CLOBBER   # revision changed; artifact obj dir must reset
+./mach build && ./mach run
+git rebase main                # conflict count
+```
+
+## What it means
+
+Additive chrome work rebases clean. A wholesale rewrite of existing chrome
+markup would not — and that cost would be ours forever. So: prefs, CSS,
+extension APIs and new modules; never replace `tabbrowser-tabs`.

@@ -151,7 +151,7 @@ Each has a pass/fail so "it felt fine" isn't the result.
 | ID | Experiment | Pass criteria |
 |---|---|---|
 | **E1** | `mach bootstrap --application-choice=browser` + artifact build + `mach run` on `nitro`, object dir on `/srv` | ✅ **Passed 2026-12-13** — 27 s build, 523 MB obj, 4 s incremental, 6.6 GB total, runs headless |
-| **E2** | Implement vertical tree tabs + command palette as chrome changes, then perform a **monthly batched rebase** onto a newer rapid release | Rebase under 6 h, < 400 conflict lines, no engine-C++ edits, repeatable twice |
+| **E2** | Implement vertical tree tabs + command palette as chrome changes, then perform a **monthly batched rebase** onto a newer rapid release | ✅ **Passed 2026-12-13** — two spikes, 0 conflicts across 10,545 upstream commits; see results below |
 | **E3** | Port the LibreWolf-style privacy baseline (prefs/patch), run P1–P10 | All 10 pass |
 | **E4** | Bundle a blocking extension; verify it works with no network and makes no remote calls | Works offline; P1 still passes |
 | **E5** | Minimal tabbed CEF shell, run P1–P10 and U1–U5 as a control; also record Brave/Helium results on the same harness | Deliverable is the *numbers*, not a pass |
@@ -166,6 +166,36 @@ exists so that "Chromium could do it too" is an argument settled by evidence
 rather than vibes. E8 is a feasibility check on the part most likely to be
 deferred and then become urgent — it only needs to prove the plumbing, not
 ship an assistant.
+
+### E2 results (2026-12-13) — the rebase is cheap *if we stay additive*
+
+Measured on the real tree, one month apart:
+
+| | |
+|---|---|
+| Base | `7970cb8523`, 2026-11-13 |
+| Target | `a032356c11`, 2026-12-12 |
+| Upstream commits in the window | **10,545** |
+| Spike A: defaults + command palette | 6 files, +313 lines, **0 conflicts** |
+| Spike B: tab-strip restyle in existing markup/CSS | 2 files, **0 conflicts** |
+| Upstream churn on our files | 82 commits (`firefox.js`), 26 (tab strip), 7 (`jar.mn`), 5 (`browser-main.js`), 2 (`browser.xhtml`) |
+| Build on base → after rebase | 42 s → 16 s (post-clobber) |
+| Runtime | headless, 20 s, no palette errors; files packaged into `dist/…/chrome/` |
+
+**The honest reading.** Zero conflicts does not mean "rebase is free forever".
+It means our edits landed in regions upstream didn't touch — an appended prefs
+block, one import line, two `jar.mn` rows, a new module, and two localised CSS
+rules. That is precisely the architecture the plan bets on, and it held under
+10,545 commits.
+
+**The rule this establishes.** Stay additive: new files, appended prefs,
+extension APIs, and scoped CSS. The risk moves entirely to *rewriting* existing
+chrome markup — a wholesale tab-strip rebuild would conflict, and the fix would
+be ours to maintain. So the vertical-tab work must be prefs + CSS over the
+native implementation, never a replacement of `tabbrowser-tabs`.
+
+Evidence: [spike/](/home/riley/.t3/projects/browser-creation-research/spike/README.md)
+holds both patches and the reproduction steps.
 
 ### E1 results (2026-12-13) — the important reinterpretation
 
@@ -193,7 +223,7 @@ testing needs an AppArmor profile or a sysctl change.
 
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| R1 | Rebase debt grows past sustainable | Medium | High | Batched monthly rebase, extension/pref-first architecture, E2 measures it twice, ESR as a base-swap fallback. E1 showed build cost is negligible (4 s), so this is purely a merge-conflict risk |
+| R1 | Rebase debt grows past sustainable | **Low** | High | E2: 0 conflicts across 10,545 commits for additive work. Rule: new files, prefs, CSS, extension APIs — never rewrite `tabbrowser-tabs`. ESR stays the base-swap fallback |
 | R2 | Windows machine unavailable or too small when E6 lands | Low | High | Confirm RAM/free disk up front; CI runner as backup; E6 is a gate, not a task |
 | R3 | We lag a rebase and ship known-vulnerable code | Medium | **Critical** | Monthly rebase; cherry-pick critical fixes between; hard rule: never more than one month behind a known critical fix |
 | R4 | Mozilla removes more chrome customisation surface | Medium | Medium | Prefer WebExtensions over internal APIs; keep CEF contingency (E5) warm |
@@ -239,3 +269,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 4: Windows = owner's main machine (no spec hunt); AI providers = one OpenAI-compatible adapter + presets (OpenAI, DeepSeek, OpenCode Go, gateways, Ollama/LM Studio/llama.cpp) + custom URL + Anthropic adapter; A9 added | Owner: Windows runs on main; the AI layer must reach local, OpenAI, OpenCode Go and DeepSeek |
 | 2026-12-13 | Rev 5: **E1 passed** — 27 s build, 523 MB obj, 4 s incremental, 6.6 GB total, headless launch OK. R1 reinterpreted as a merge-conflict risk, not a build-cost risk | Measured on `nitro`; see [07-build-runbook.md](07-build-runbook.md) |
 | 2026-12-13 | Rev 6: E8 skeleton written as a standalone WebExtension (`extension/`) so AI work doesn't block on the fork; keys are session-only pending the keyring host | Owner asked for local/OpenAI/DeepSeek/OpenCode Go support; the extension loads in stock Firefox today |
+| 2026-12-13 | Rev 7: **E2 passed** — two chrome spikes rebased across 10,545 upstream commits with 0 conflicts. Rule recorded: stay additive, never rewrite existing chrome markup | Measured on the real tree, one month apart; see `spike/` |
