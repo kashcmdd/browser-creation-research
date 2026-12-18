@@ -23,7 +23,9 @@ const el = {
 let presets = {};
 let config = { provider: "", baseUrl: "", model: "", hasKey: false };
 let port = null;
-let current = null;
+let history = [];
+let pendingPrompt = "";
+let finished = false;
 
 function say(text, kind = "") {
   document.getElementById("empty")?.remove();
@@ -33,6 +35,44 @@ function say(text, kind = "") {
   el.log.append(node);
   el.log.scrollTop = el.log.scrollHeight;
   return node;
+}
+
+function showPreview(msg, onDecision) {
+  const box = document.createElement("div");
+  box.className = "preview";
+
+  const head = document.createElement("div");
+  head.className = "preview-head";
+  head.textContent = `Send ${msg.chars.toLocaleString()} chars of page context? ${msg.redacted} sensitive value(s) redacted.`;
+
+  const sample = document.createElement("pre");
+  sample.textContent = msg.sample + (msg.sample.length < msg.chars ? "\n…" : "");
+
+  const row = document.createElement("div");
+  row.className = "preview-row";
+  const accept = document.createElement("button");
+  accept.type = "button";
+  accept.className = "primary small";
+  accept.textContent = "Send";
+  const deny = document.createElement("button");
+  deny.type = "button";
+  deny.className = "small";
+  deny.textContent = "Cancel";
+
+  accept.addEventListener("click", () => {
+    box.remove();
+    onDecision(true);
+  });
+  deny.addEventListener("click", () => {
+    box.remove();
+    onDecision(false);
+  });
+
+  row.append(accept, deny);
+  box.append(head, sample, row);
+  el.log.append(box);
+  el.log.scrollTop = el.log.scrollHeight;
+  accept.focus();
 }
 
 function refreshKeyState() {
@@ -122,9 +162,11 @@ el.cancel.addEventListener("click", () => {
   el.send.disabled = false;
 });
 
+let current = null;
+
 el.send.addEventListener("click", async () => {
   const prompt = el.prompt.value.trim();
-  if (!prompt) return;
+  if (!prompt || port) return;
 
   if (el.baseUrl.value || el.model.value) {
     config = await browser.runtime.sendMessage({
@@ -135,17 +177,34 @@ el.send.addEventListener("click", async () => {
 
   say(prompt, "user");
   el.prompt.value = "";
+  pendingPrompt = prompt;
 
   const answer = say("", "");
   current = answer;
   el.send.disabled = true;
   el.cancel.hidden = false;
+  finished = false;
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    current = null;
+    el.send.disabled = false;
+    el.cancel.hidden = true;
+    port = null;
+  };
 
   port = browser.runtime.connect({ name: "chat" });
   port.onMessage.addListener((msg) => {
     if (msg.type === "delta") {
       answer.textContent += msg.text;
       el.log.scrollTop = el.log.scrollHeight;
+    } else if (msg.type === "preview") {
+      showPreview(msg, (accepted) => port?.postMessage({ type: "confirm", accept: accepted }));
+    } else if (msg.type === "cancelled") {
+      answer.remove();
+      say("Cancelled — no page text was sent.", "notice");
+      finish();
     } else if (msg.type === "notice") {
       say(msg.text, "notice");
     } else if (msg.type === "error") {
@@ -153,6 +212,11 @@ el.send.addEventListener("click", async () => {
       say(msg.text, "error");
       finish();
     } else if (msg.type === "done") {
+      history = [
+        ...history,
+        { role: "user", content: pendingPrompt },
+        { role: "assistant", content: msg.text || answer.textContent },
+      ].slice(-20);
       finish();
     }
   });
@@ -161,15 +225,9 @@ el.send.addEventListener("click", async () => {
   port.postMessage({
     type: "send",
     prompt,
+    history,
     context: { page: el.ctxPage.checked, selection: el.ctxSelection.checked },
   });
-
-  function finish() {
-    current = null;
-    el.send.disabled = false;
-    el.cancel.hidden = true;
-    port = null;
-  }
 });
 
 el.prompt.addEventListener("keydown", (event) => {

@@ -299,7 +299,7 @@ E1 passed so easily that it changes what we're actually worried about:
 | Incremental chrome edit | minutes | **4 s** |
 | Disk | ~100 GB | **6.6 GB** |
 
-Compilation is free. Therefore **the rebase tax is merge conflicts and API
+Compilation is free **for artifact builds** (they compile only chrome and fetch the engine prebuilt). A full build is hours on CI and needs sccache; see R10. Therefore **the rebase tax is merge conflicts and API
 drift, not build time** — which means E2 is the only experiment that matters
 for R1, and R1 should be re-read as "can we merge monthly", not "can we
 build". A 4-second rebuild also means iteration on chrome is effectively
@@ -311,6 +311,33 @@ cannot start under Ubuntu 24.04's default
 `kernel.apparmor_restrict_unprivileged_userns=1` — so sandbox-on privacy
 testing needs an AppArmor profile or a sysctl change.
 
+### Review pass (2026-12-18) — fixes and accepted risks
+
+An external review (Claude) read the extension, patches, scripts, workflows
+and docs. The actionable extension findings are fixed in code: page text is
+now a **user-role** message inside delimiters (never `system`); redaction
+covers URLs/query strings, emails, ids, key=value secrets, JWTs, AWS keys,
+bearer tokens and private keys, and applies to title/URL/selection too;
+the exact payload is shown for confirmation before sending (A4) and every
+send is recorded in a local egress log (A7); private windows refuse page
+context; SSE handles CRLF and a final event without a trailing blank line;
+the blocker registers synchronously, walks labels instead of scanning the
+list, skips first-party requests, debounces writes and sets a badge; keys no
+longer rewrite the whole session store; the chat keeps conversation history
+and has a timeout; the new tab has an in-flight guard; `data_collection_
+permissions` is declared.
+
+#### Accepted risks (explicit, not oversights)
+
+| Risk | Why accepted / what to revisit |
+|---|---|
+| OCSP off, CRLite off, Safe Browsing off | No revocation checking, no phishing/malware warnings. Accepted for the privacy baseline; revisit before this is used by anyone else. |
+| `security.remote_settings.intermediates.enabled=false` | Sites with incomplete chains can show "unknown issuer". Re-enable if seen. |
+| TRR mode 3, confirmation skipped, captive-portal detection off | Hotel/airport Wi-Fi login pages may not resolve; if Mullvad DoH is unreachable, browsing stops. Consider mode 2 or keeping portal detection. |
+| RFP forces a light content scheme | Clashes with the dark-first design. Consider `privacy.fingerprintingProtection` for daily use. |
+| Base `a032356c11` is trunk (Nightly) | Not a release tag. Move to release tags; R3's "one month behind a critical fix" is not achievable from monthly trunk snapshots. |
+| Pref cleanups queued (DNT header entropy, `XOriginPolicy=2`, duplicate region pref) | Not yet in 0000; see `spike/README.md` known drift. |
+
 ## 5. Risks
 
 | # | Risk | Likelihood | Impact | Mitigation |
@@ -321,6 +348,8 @@ testing needs an AppArmor profile or a sysctl change.
 | R4 | Mozilla removes more chrome customisation surface | Medium | Medium | Prefer WebExtensions over internal APIs; keep CEF contingency (E5) warm |
 | R5 | RFP breakage makes daily use painful | Medium | Medium | Per-site exception; documented setting; farbling as fallback |
 | R6 | Scope creep into engine building | Medium | Medium | Charter non-goal; engine work lives in a separate research track (Q6) |
+| R10 | Full-build cost (compile-time phone-home removal, MAR signing for self-hosted updates) | High | Medium | Artifact builds stay the dev loop; budget ccache/sccache + a warm self-hosted runner before the first full build |
+| R11 | Privacy prefs weaken security surface (revocation, safe browsing, captive portals, issuer chains) | Medium | High | Accepted explicitly above; revisit each before shipping beyond the owner |
 | R7 | Fingerprint "uniqueness" from being a fork | Medium | Medium | Report as Firefox in UA (as LibreWolf/Zen do); test with P8 |
 | R8 | Prompt injection turns the assistant into an exfiltration tool | **High** | **Critical** | Read-only first; page content is data not instructions; confirm every action; no cookie/storage access; kill switch |
 | R9 | AI quietly becomes load-bearing and breaks core browsing | Medium | High | A8 test; AI in the extension layer only; ship the browser with it disabled |
@@ -379,3 +408,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-13 | Rev 11: **bundled blocker** shipped in the extension (`webRequest` + `src/blocklist.json`); A/B shows block + control. Filter-list delivery for *our* blocking is decided: bundled. Mozilla's own lists remain the open item | Installed and tested in a real browser |
 | 2026-12-13 | Rev 12: E6 kit written (`e6/`): consolidated single patch, Windows mozconfig, setup script, report template, fingerprint harness. Patch verified to apply cleanly to `main`; the five-in-sequence form did **not** apply and is retired | Windows build needs the owner's machine, so deliver a runnable kit rather than a claim |
 | 2026-12-13 | Rev 13: **E6 partial** — Windows CI build green (17m43s, 392 MB artifact, smoke test ran). Runtime checks pending on hardware | GitHub Actions replaces the local toolchain kit |
+| 2026-12-18 | Rev 14: review pass — extension fixes (untrusted content as user message, redaction overhaul, payload confirmation + egress log, CRLF SSE, blocker perf/first-party/debounce/badge), accepted risks recorded, historical patches moved, e6 pinned to BASE, "compilation is free" corrected to artifact builds | External review of code, patches and docs |

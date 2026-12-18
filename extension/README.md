@@ -62,8 +62,11 @@ row in `src/providers.js`, not a code change (A9).
 
 ## Blocker test (A/B)
 
-The extension is installed with `Addons(m).install(path, temp=True)` and a page
-requests one control image and one image on a host in the bundled list:
+The shipped list no longer contains a test fixture. To test, copy the extension
+to a temp dir, add `"127.0.0.2"` to `src/blocklist.js` in the copy (or set
+`storage.local.customBlocklist = ["127.0.0.2"]`), install it with
+`Addons(m).install(path, temp=True)`, and load a page requesting a control
+image on `127.0.0.1` and a tracked image on `127.0.0.2`:
 
 | | control (`127.0.0.1`) | listed host (`127.0.0.2`) |
 |---|---|---|
@@ -71,6 +74,20 @@ requests one control image and one image on a host in the bundled list:
 | extension on | loaded | **error** |
 
 That is the bundled-list claim, proven without Mozilla's list service.
+
+## What changed after review (2026-12-18)
+
+- Page context is sent as a **user** message inside explicit delimiters — never
+  as `system`.
+- Redaction covers URL query strings, emails, ids, `key=value` secrets, JWTs,
+  AWS keys, bearer tokens and private keys, and applies to title/URL/selection.
+- Exact payload preview with Send/Cancel before page text leaves the machine.
+- Local egress log (`storage.local.egressLog`, last 50 sends).
+- Page context is refused in private windows.
+- Chat keeps conversation history; requests time out after 60 s.
+- Blocker: synchronous listener, label-walk lookup, first-party skip, debounced
+  badge/storage, user additions via `storage.local.customBlocklist`.
+- Unit checks: `node dev/test.mjs` (redaction + SSE LF/CRLF/no-trailing).
 
 ## Security notes
 

@@ -6,7 +6,13 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "assistant@browser-creation-research.local",
-      "strict_min_version": "128.0"
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "websiteContent",
+          "personallyIdentifyingInfo"
+        ]
+      }
     }
   },
   "permissions": [
@@ -36,5 +42,9 @@
   },
   "icons": {
     "64": "icon.svg"
+  },
+  "action": {
+    "default_title": "Blocker",
+    "default_icon": "icon.svg"
   }
 }

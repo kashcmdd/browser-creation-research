@@ -1,17 +1,19 @@
 // Bundled blocker.
 //
-// The list ships with the extension (src/blocklist.json) so blocking never
+// The list ships with the extension (src/blocklist.js) so blocking never
 // depends on Mozilla's list service. Firefox MV3 still supports blocking
 // webRequest with host permissions, unlike Chromium.
 //
-// Scope: subresource requests only. Navigation is left alone so a blocked
-// host cannot take the whole page down.
+// Scope: subresource requests only, and never on a site's own pages — a listed
+// product (e.g. hotjar.com) must still work when you open its dashboard.
 
+import { BLOCKLIST } from "./blocklist.js";
+
+const domains = new Set(BLOCKLIST);
 const state = {
   blocked: 0,
-  domains: new Set(),
-  ready: false,
   byDomain: {},
+  custom: 0,
 };
 
 function hostOf(url) {
@@ -22,63 +24,103 @@ function hostOf(url) {
   }
 }
 
-function match(host) {
-  for (const domain of state.domains) {
-    if (host === domain || host.endsWith(`.${domain}`)) return domain;
+// Walk labels (a.b.example.com → a.b.example.com, b.example.com, example.com)
+// instead of scanning every known domain. At 100k domains this is µs, not ms.
+function matchHost(host) {
+  let rest = host;
+  while (rest) {
+    if (domains.has(rest)) return rest;
+    const dot = rest.indexOf(".");
+    if (dot === -1) break;
+    rest = rest.slice(dot + 1);
   }
   return null;
 }
 
+function sameSite(a, b) {
+  if (!a || !b) return false;
+  return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
+}
+
+let flushTimer = null;
+function scheduleFlush() {
+  if (flushTimer) return;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    const total = state.blocked;
+    browser.storage.session
+      .set({ blockedCount: total, blockedBy: state.byDomain })
+      .catch(() => {});
+    try {
+      browser.action.setBadgeText({ text: total ? String(total) : "" });
+      browser.action.setBadgeBackgroundColor({ color: "#2C7A54" });
+    } catch {
+      // action API unavailable (e.g. unit context)
+    }
+  }, 250);
+}
+
 function onBeforeRequest(details) {
-  const domain = match(hostOf(details.url));
+  const host = hostOf(details.url);
+  if (!host) return {};
+
+  // Don't break a site's own pages: skip when the request is first-party to
+  // the page or frame that made it.
+  const pageHost = hostOf(details.documentUrl || details.originUrl || "");
+  if (sameSite(host, pageHost)) return {};
+
+  const domain = matchHost(host);
   if (!domain) return {};
 
   state.blocked += 1;
   state.byDomain[domain] = (state.byDomain[domain] || 0) + 1;
-  browser.storage.session
-    .set({ blockedCount: state.blocked, blockedBy: state.byDomain })
-    .catch(() => {});
-
+  scheduleFlush();
   return { cancel: true };
 }
 
-export async function startBlocker() {
-  if (state.ready) return state;
+// Registered synchronously at module evaluation — no await before this line.
+browser.webRequest.onBeforeRequest.addListener(
+  onBeforeRequest,
+  {
+    urls: ["<all_urls>"],
+    types: [
+      "image",
+      "script",
+      "xmlhttprequest",
+      "sub_frame",
+      "stylesheet",
+      "font",
+      "media",
+      "object",
+      "ping",
+      "websocket",
+      "other",
+    ],
+  },
+  ["blocking"]
+);
 
-  const response = await fetch(browser.runtime.getURL("src/blocklist.json"));
-  const data = await response.json();
-  for (const domain of data.domains) state.domains.add(domain.toLowerCase());
-
-  browser.webRequest.onBeforeRequest.addListener(
-    onBeforeRequest,
-    {
-      urls: ["<all_urls>"],
-      types: [
-        "image",
-        "script",
-        "xmlhttprequest",
-        "sub_frame",
-        "stylesheet",
-        "font",
-        "media",
-        "object",
-        "ping",
-        "websocket",
-        "other",
-      ],
-    },
-    ["blocking"]
-  );
-
-  state.ready = true;
-  return state;
-}
+// Optional user additions (also used by the A/B test). Kept separate from the
+// shipped list so a test fixture never ships as a blocked site.
+browser.storage.local
+  .get("customBlocklist")
+  .then(({ customBlocklist }) => {
+    if (!Array.isArray(customBlocklist)) return;
+    for (const d of customBlocklist) {
+      if (typeof d === "string" && d.trim()) {
+        domains.add(d.trim().toLowerCase());
+        state.custom += 1;
+      }
+    }
+  })
+  .catch(() => {});
 
 export function blockerState() {
   return {
-    ready: state.ready,
+    ready: true,
     blocked: state.blocked,
-    domains: state.domains.size,
+    domains: domains.size,
+    custom: state.custom,
     byDomain: state.byDomain,
   };
 }

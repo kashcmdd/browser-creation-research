@@ -10,9 +10,9 @@
 const PREFIX = "key:";
 
 export async function setKey(providerId, key) {
-  const store = await browser.storage.session.get();
-  const next = { ...store, [PREFIX + providerId]: key };
-  await browser.storage.session.set(next);
+  // Write only our own key: earlier versions rewrote the whole store, which
+  // could drop a concurrent write for another provider.
+  await browser.storage.session.set({ [PREFIX + providerId]: key });
 }
 
 export async function getKey(providerId) {

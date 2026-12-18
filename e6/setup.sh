@@ -12,6 +12,8 @@ set -euo pipefail
 
 SRC=/c/build/firefox
 OBJ=/c/build/obj
+# Pin the base exactly like CI does; the mirror moves and the patch will not apply.
+BASE=a032356c115b51a4e98c62fa6dbb313abd4700f5
 PATCH_DIR="${PATCH_DIR:-/c/build/patches}"
 PATCH="$PATCH_DIR/0000-fork-all.patch"
 
@@ -31,10 +33,16 @@ step "source"
 if [ ! -d "$SRC/.git" ]; then
   start=$(date +%s)
   git clone --depth 1 https://github.com/mozilla-firefox/firefox "$SRC"
+  git -C "$SRC" fetch --depth 1 origin "$BASE"
+  git -C "$SRC" checkout -f "$BASE"
   echo "clone_seconds=$(( $(date +%s) - start ))"
   du -sh "$SRC"
 else
-  echo "source already present; leaving it alone"
+  echo "source already present; syncing to BASE"
+  git fetch --depth 1 origin "$BASE"
+  git checkout -f "$BASE"
+  git reset --hard "$BASE"
+  git clean -fdq
 fi
 
 step "apply fork patch"

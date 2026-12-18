@@ -5,6 +5,7 @@ const SEARCH = "https://duckduckgo.com/?q=";
 const RECENTS_KEY = "recents";
 
 let mode = "search";
+let asking = false;
 
 function setMode(next) {
   mode = next;
@@ -64,16 +65,34 @@ el.form.addEventListener("submit", async (event) => {
     return;
   }
 
+  if (asking) return;
+  asking = true;
   el.answer.textContent = "";
+  el.answer.textContent = "Thinking…";
 
   const port = browser.runtime.connect({ name: "chat" });
+  const finish = () => {
+    asking = false;
+    port.disconnect();
+  };
   port.onMessage.addListener((msg) => {
-    if (msg.type === "delta") el.answer.textContent += msg.text;
-    else if (msg.type === "error") el.answer.textContent = msg.text;
+    if (msg.type === "delta") {
+      if (el.answer.textContent === "Thinking…") el.answer.textContent = "";
+      el.answer.textContent += msg.text;
+    } else if (msg.type === "error") {
+      el.answer.textContent = msg.text;
+      finish();
+    } else if (msg.type === "done") {
+      finish();
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    asking = false;
   });
   port.postMessage({
     type: "send",
     prompt: query,
+    history: [],
     context: { page: false, selection: false },
   });
 });

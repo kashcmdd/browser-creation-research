@@ -42,28 +42,37 @@ function buildRequest({ preset, baseUrl, model, apiKey, messages }) {
 }
 
 // Turn a byte stream into SSE `data:` payloads.
-async function* sseEvents(response) {
+// Normalised: CRLF and CR line endings, and a final event without a trailing
+// blank line is still yielded.
+export async function* sseEvents(response) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+
+  function* flush(chunk) {
+    for (const line of chunk.split("\n")) {
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (data && data !== "[DONE]") yield data;
+    }
+  }
 
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-
+    buffer = buffer.replace(/\r\n?/g, "\n");
     let split;
     while ((split = buffer.indexOf("\n\n")) !== -1) {
       const chunk = buffer.slice(0, split);
       buffer = buffer.slice(split + 2);
-      for (const line of chunk.split("\n")) {
-        if (!line.startsWith("data:")) continue;
-        const data = line.slice(5).trim();
-        if (!data || data === "[DONE]") continue;
-        yield data;
-      }
+      yield* flush(chunk);
     }
   }
+
+  buffer += decoder.decode();
+  buffer = buffer.replace(/\r\n?/g, "\n").trim();
+  if (buffer) yield* flush(buffer);
 }
 
 function deltaFrom(preset, json) {
