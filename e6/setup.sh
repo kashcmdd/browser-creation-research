@@ -13,7 +13,7 @@ set -euo pipefail
 SRC=/c/build/firefox
 OBJ=/c/build/obj
 # Pin the base exactly like CI does; the mirror moves and the patch will not apply.
-BASE=a032356c115b51a4e98c62fa6dbb313abd4700f5
+BASE=240969af5975604545e2a230c17bcb3868808f45
 PATCH_DIR="${PATCH_DIR:-/c/build/patches}"
 PATCH="$PATCH_DIR/0000-fork-all.patch"
 
