@@ -1,8 +1,8 @@
 diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
-index f0d0ffd43d..ddc9d5e75d 100644
+index f0d0ffd43d..fda62b697f 100644
 --- a/browser/app/profile/firefox.js
 +++ b/browser/app/profile/firefox.js
-@@ -4057,3 +4057,112 @@ pref("distribution.mozillaonline.ignore", true);
+@@ -4057,3 +4057,109 @@ pref("distribution.mozillaonline.ignore", true);
  #ifdef XP_MACOSX
    pref("browser.macAppMenu.setAsDefaultShown", false);
  #endif
@@ -35,11 +35,9 @@ index f0d0ffd43d..ddc9d5e75d 100644
 +pref("network.cookie.cookieBehavior", 5);
 +pref("network.cookie.cookieBehavior.pbmode", 5);
 +// Referrer hygiene
-+pref("network.http.referer.XOriginPolicy", 2);
 +pref("network.http.referer.XOriginTrimmingPolicy", 2);
 +// Consent signals
 +pref("privacy.globalprivacycontrol.enabled", true);
-+pref("privacy.donottrackheader.enabled", true);
 +// WebRTC address leak
 +pref("media.peerconnection.ice.default_address_only", true);
 +// Telemetry, studies, experiments
@@ -88,7 +86,6 @@ index f0d0ffd43d..ddc9d5e75d 100644
 +pref("extensions.systemAddon.update.enabled", false);
 +pref("browser.search.update", false);
 +pref("browser.region.network.url", "");
-+pref("browser.region.update.enabled", false);
 +pref("browser.urlbar.trending.featureGate", false);
 +pref("browser.tabs.groups.smart.enabled", false);
 +
@@ -242,10 +239,10 @@ index 0000000000..62e5918506
 +}
 diff --git a/browser/base/content/commandPalette.mjs b/browser/base/content/commandPalette.mjs
 new file mode 100644
-index 0000000000..0d88fd0f80
+index 0000000000..739482be75
 --- /dev/null
 +++ b/browser/base/content/commandPalette.mjs
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,212 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -348,7 +345,7 @@ index 0000000000..0d88fd0f80
 +      "keydown",
 +      event => {
 +        const accel = event.ctrlKey || event.metaKey;
-+        if (accel && !event.shiftKey && event.key.toLowerCase() === "k") {
++        if (accel && !event.shiftKey && event.code === "KeyK" && !event.defaultPrevented) {
 +          event.preventDefault();
 +          event.stopPropagation();
 +          this.toggle();
@@ -435,6 +432,7 @@ index 0000000000..0d88fd0f80
 +  }
 +
 +  open() {
++    this.previousFocus = this.doc.activeElement;
 +    this.overlay.hidden = false;
 +    this.input.value = "";
 +    this.index = 0;
@@ -444,6 +442,13 @@ index 0000000000..0d88fd0f80
 +
 +  close() {
 +    this.overlay.hidden = true;
++    // Restore focus so closing the palette never strands the keyboard.
++    if (this.previousFocus && typeof this.previousFocus.focus === "function") {
++      try {
++        this.previousFocus.focus();
++      } catch {}
++    }
++    this.previousFocus = null;
 +  }
 +}
 +

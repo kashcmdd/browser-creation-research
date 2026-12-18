@@ -80,13 +80,6 @@ jobs:
           mkdir C:\build 2>nul
           copy "%GITHUB_WORKSPACE%\e6\mozconfig.windows" C:\build\mozconfig.windows
 
-      - name: Set up MSVC environment
-        shell: cmd
-        run: |
-          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSDIR=%%i
-          echo VSDIR=%VSDIR%
-          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
-
       - name: Bootstrap
         shell: cmd
         run: |

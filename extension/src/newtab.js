@@ -1,3 +1,5 @@
+import { renderMarkdown } from "./markdown.js";
+
 const $ = (id) => document.getElementById(id);
 
 const el = { form: $("form"), q: $("q"), answer: $("answer"), recents: $("recents") };
@@ -71,14 +73,15 @@ el.form.addEventListener("submit", async (event) => {
   el.answer.textContent = "Thinking…";
 
   const port = browser.runtime.connect({ name: "chat" });
+  let answerText = "";
   const finish = () => {
     asking = false;
     port.disconnect();
   };
   port.onMessage.addListener((msg) => {
     if (msg.type === "delta") {
-      if (el.answer.textContent === "Thinking…") el.answer.textContent = "";
-      el.answer.textContent += msg.text;
+      answerText += msg.text;
+      renderMarkdown(el.answer, answerText);
     } else if (msg.type === "error") {
       el.answer.textContent = msg.text;
       finish();

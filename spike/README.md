@@ -52,8 +52,9 @@ git diff <BASE> > /path/to/spike/0000-fork-all.patch
 - `0000` still appends to the end of `firefox.js` — the same spot many patches
   use, so it is the likeliest future conflict. A dedicated prefs file or a
   distribution `policies.json` is the planned fix.
-- Pref cleanups from the review are **not yet applied to 0000**: drop
-  `privacy.donottrackheader.enabled` (entropy; keep GPC), drop
-  `network.http.referer.XOriginPolicy=2` (breaks some flows), remove the
-  duplicate `browser.region.update.enabled`, and reconsider RFP's forced light
-  scheme vs `privacy.fingerprintingProtection`.
+- Pref cleanups done in 0000 (2026-12-18): dropped
+  `privacy.donottrackheader.enabled`, dropped
+  `network.http.referer.XOriginPolicy=2`, removed the duplicate
+  `browser.region.update.enabled`. Still open: reconsider RFP's forced light
+  scheme vs `privacy.fingerprintingProtection`; move prefs off the tail of
+  `firefox.js` (dedicated prefs file or policy).

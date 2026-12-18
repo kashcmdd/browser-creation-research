@@ -197,3 +197,9 @@ button.primary { background: var(--accent); color: var(--on-accent); border-colo
 }
 .panel .preview-row { display: flex; gap: 8px; justify-content: flex-end; }
 .panel button.small { font-size: 12px; padding: 4px 10px; }
+
+/* rendered model output */
+.msg pre, .newtab #answer pre { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; margin: 6px 0; }
+.msg code, .newtab #answer code { font-family: ui-monospace, monospace; font-size: 12px; background: var(--bg-soft); padding: 1px 4px; border-radius: 4px; }
+.msg pre code, .newtab #answer pre code { background: none; padding: 0; }
+.msg a, .newtab #answer a { color: var(--accent); text-underline-offset: 2px; }

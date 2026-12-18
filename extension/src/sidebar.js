@@ -1,3 +1,5 @@
+import { renderMarkdown } from "./markdown.js";
+
 const $ = (id) => document.getElementById(id);
 
 const el = {
@@ -178,6 +180,7 @@ el.send.addEventListener("click", async () => {
   say(prompt, "user");
   el.prompt.value = "";
   pendingPrompt = prompt;
+  let answerText = "";
 
   const answer = say("", "");
   current = answer;
@@ -197,7 +200,8 @@ el.send.addEventListener("click", async () => {
   port = browser.runtime.connect({ name: "chat" });
   port.onMessage.addListener((msg) => {
     if (msg.type === "delta") {
-      answer.textContent += msg.text;
+      answerText += msg.text;
+      renderMarkdown(answer, answerText);
       el.log.scrollTop = el.log.scrollHeight;
     } else if (msg.type === "preview") {
       showPreview(msg, (accepted) => port?.postMessage({ type: "confirm", accept: accepted }));
@@ -215,7 +219,7 @@ el.send.addEventListener("click", async () => {
       history = [
         ...history,
         { role: "user", content: pendingPrompt },
-        { role: "assistant", content: msg.text || answer.textContent },
+        { role: "assistant", content: msg.text || answerText },
       ].slice(-20);
       finish();
     }

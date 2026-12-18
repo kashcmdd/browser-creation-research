@@ -124,10 +124,12 @@ export async function* streamChat({
 }
 
 // Best-effort model discovery. Not all OpenAI-compatible servers implement it.
-export async function listModels({ preset, baseUrl, apiKey }) {
+export async function listModels({ preset, baseUrl, apiKey, timeoutMs = 15000 }) {
   const base = baseUrl || preset.baseUrl;
+  const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined;
   const response = await fetch(joinUrl(base, "/models"), {
     headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {},
+    signal,
   });
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
   const json = await response.json();
