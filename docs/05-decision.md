@@ -177,6 +177,7 @@ Built on a `windows-latest` runner, not locally:
 | Job time | **17m43s** end to end |
 | Artifact | **392 MB** `dist/bin`, 147 MB zipped |
 | Smoke test | `firefox.exe --version` ran |
+| Rebuilt at release base | **23m52s**, 386 MB, 2026-12-18 (`240969af59`) |
 | Release | `win-build-2026-12-13` |
 
 Three CI failures preceded it, all scaffolding rather than fork code:
@@ -411,3 +412,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-18 | Rev 14: review pass — extension fixes (untrusted content as user message, redaction overhaul, payload confirmation + egress log, CRLF SSE, blocker perf/first-party/debounce/badge), accepted risks recorded, historical patches moved, e6 pinned to BASE, "compilation is free" corrected to artifact builds | External review of code, patches and docs |
 | 2026-12-18 | Rev 15: pref cleanup in 0000 (DNT, XOriginPolicy, dup region), palette `event.code` + focus restore, markdown rendering, model-list timeout, dead CI step removed | Review follow-up |
 | 2026-12-18 | Rev 16: base moved from trunk `a032356c11` to **`release` branch `240969af59`**; 0000 applies cleanly to it (verified on the six touched files from raw.githubusercontent). CI + e6 pinned to it | Review finding #5 |
+| 2026-12-18 | Rev 17: Windows build at **release base `240969af59`** green (23m52s, 386 MB, smoke test ran); Taildropped to owner's PC + release `win-build-2026-12-18` | Release-base verification |
