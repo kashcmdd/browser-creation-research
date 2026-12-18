@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lexicon — challenger</title>
+<style>
+  :root{
+    --paper:#EDEAE1; --ink:#14140F; --muted:#5B5A4E; --rule:#C9C4B4;
+    --vermilion:#B93B2B; --ultra:#25379E;
+    --serif:"Iowan Old Style",Georgia,"Liberation Serif",serif;
+    --sans:"Helvetica Neue",Arial,"Liberation Sans",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased}
+  .window{display:grid;grid-template-columns:286px 1fr;height:100vh;overflow:hidden}
+
+  /* index: the guide words are the signature move */
+  .index{border-right:1px solid var(--ink);display:flex;flex-direction:column;min-width:0}
+  .guide{border-bottom:1px solid var(--ink);padding:12px 16px 10px;background:#E6E2D6}
+  .guide .pair{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-family:var(--sans)}
+  .guide .span{margin-top:7px;font-size:11px;color:var(--muted);font-style:italic}
+  .entries{flex:1;overflow:hidden;padding:10px 0 0}
+  .entry{display:grid;grid-template-columns:14px 1fr auto;gap:9px;align-items:baseline;padding:9px 16px;font-size:14.5px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--rule)}
+  .entry .tick{width:7px;height:7px;background:transparent;align-self:center}
+  .entry .term{line-height:1.35}
+  .entry .meta{font-family:var(--sans);font-size:9.5px;letter-spacing:.1em;color:var(--muted)}
+  .entry.active{background:var(--ink);color:var(--paper)}
+  .entry.active .tick{background:var(--vermilion)}
+  .entry.active .meta{color:#C9C4B4}
+  .entry.pinned .term{font-weight:700}
+  .shoulder{margin-top:auto;border-top:1px solid var(--ink);padding:11px 16px;display:flex;justify-content:space-between;font-family:var(--sans);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+  main{display:flex;flex-direction:column;min-width:0}
+  .bar{display:flex;align-items:center;gap:10px;height:50px;padding:0 16px;border-bottom:1px solid var(--ink);background:#E6E2D6}
+  .icon{width:26px;height:26px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0}
+  .icon svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .omni{flex:1;height:30px;border-bottom:1px solid var(--ink);display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-width:0}
+  .omni b{color:var(--ink);font-weight:400}
+  .omni .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plate{display:flex;align-items:center;gap:7px;border:1px solid var(--ink);padding:4px 7px;font-family:var(--sans);font-size:9px;letter-spacing:.14em;text-transform:uppercase;background:var(--paper)}
+  .plate i{width:8px;height:8px;background:var(--vermilion);display:block}
+
+  .stage{flex:1;display:grid;grid-template-columns:1fr 330px;min-height:0}
+  .text{overflow:hidden;padding:34px 44px 0;min-width:0;max-width:78ch}
+  .text h1{font-size:34px;line-height:1.12;letter-spacing:-.015em;font-weight:400}
+  .text .deck{margin-top:10px;font-size:16px;line-height:1.5;color:var(--muted);font-style:italic}
+  .text h2{margin-top:26px;font-family:var(--sans);font-size:10px;letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid var(--rule);padding-bottom:5px}
+  .text p{margin-top:9px;font-size:15.5px;line-height:1.62;max-width:66ch}
+  .text p code{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:12.5px}
+  .text table{width:100%;max-width:64ch;border-collapse:collapse;margin-top:10px}
+  .text th{text-align:left;font-family:var(--sans);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:0 0 6px;border-bottom:1px solid var(--ink)}
+  .text td{padding:7px 0;border-bottom:1px solid var(--rule);font-size:14.5px}
+  .text td:first-child{width:42%}
+  .text .state{font-family:var(--sans);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase}
+  .text .state.ok{color:#2C6349}
+  .text .state.warn{color:#A6472F}
+
+  .aside{border-left:1px solid var(--ink);display:flex;flex-direction:column;min-width:0}
+  .aside header{background:var(--ink);color:var(--paper);padding:9px 14px;display:flex;justify-content:space-between;font-family:var(--sans);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}
+  .aside header span{color:#A9A594}
+  .thread{flex:1;padding:16px;display:grid;gap:15px;align-content:start}
+  .m{font-size:13.5px;line-height:1.55}
+  .m.me{color:var(--muted);font-style:italic;border-left:1px solid var(--rule);padding-left:10px}
+  .m .who{display:block;font-family:var(--sans);font-size:9px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+  .aside footer{border-top:1px solid var(--ink);padding:11px 14px;display:flex;gap:8px;align-items:center}
+  .aside footer .field{flex:1;font-size:12px;color:var(--muted);font-style:italic;border-bottom:1px solid var(--rule);padding:4px 0}
+  .aside footer button{border:1px solid var(--ink);background:none;font-family:var(--sans);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:5px 9px;color:var(--ink)}
+
+  .ask-mobile{display:none}
+  @media (max-width:1180px){
+    .stage{grid-template-columns:1fr}
+    .aside{display:none}
+    .ask-mobile{display:grid}
+    .text{padding:28px 38px 0}
+  }
+</style>
+</head>
+<body>
+<div class="window">
+  <aside class="index">
+    <div class="guide">
+      <div class="pair"><span>Room II · Research</span><span>7 entries</span></div>
+      <div class="span">Ctrl 1–7 addresses an entry</div>
+    </div>
+    <nav class="entries">
+      <a class="entry active"><span class="tick"></span><span class="term">Servo embedding notes</span><span class="meta">01</span></a>
+      <a class="entry"><span class="tick"></span><span class="term">October in Servo</span><span class="meta">02</span></a>
+      <a class="entry"><span class="tick"></span><span class="term">Build runbook — E1</span><span class="meta">03</span></a>
+      <a class="entry pinned"><span class="tick"></span><span class="term">Weather</span><span class="meta">—</span></a>
+      <a class="entry"><span class="tick"></span><span class="term">Ladybird alpha</span><span class="meta">04</span></a>
+      <a class="entry"><span class="tick"></span><span class="term">Firefox 159 notes</span><span class="meta">05</span></a>
+      <a class="entry"><span class="tick"></span><span class="term">uBlock filter syntax</span><span class="meta">06</span></a>
+    </nav>
+    <div class="shoulder"><span>S-0142 · servo.org</span><span>Filed 13 Dec</span></div>
+  </aside>
+  <main>
+    <div class="bar">
+      <button class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="icon" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="icon" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 6.1"/><path d="M20 5v6h-6"/></svg></button>
+      <div class="omni"><span class="path">servo.org/blog/2026/11/25/<b>october-in-servo</b></span></div>
+      <div class="plate"><i></i>RFP on · 12 blocked</div>
+      <button class="icon ask-mobile" aria-label="Assistant"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4V6z"/></svg></button>
+      <button class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/></svg></button>
+    </div>
+    <div class="stage">
+      <article class="text">
+        <h1>Servo embedding notes</h1>
+        <p class="deck">What Verso’s writeups actually say about putting a Rust engine inside a browser you control.</p>
+        <h2>Compositor per window</h2>
+        <p>Servo’s compositor accepts a single rendering context, and the embedder cannot reach it directly — events and messages travel over channels. Multiple windows need multiple contexts.</p>
+        <h2>Chrome is a page too</h2>
+        <p>The navbar in Verso is rendered by the engine itself, so <code>postMessage</code>-shaped events do navigation and window control.</p>
+        <h2>Where the gap is</h2>
+        <p>Multiprocess isolation exists on Linux and macOS. On Windows, site isolation and sandboxing are the outstanding work — the same line that blocks us.</p>
+        <h2>What that means here</h2>
+        <table>
+          <tr><th>Surface</th><th>Linux</th><th>Windows</th></tr>
+          <tr><td>Multiprocess</td><td class="state ok">Ships</td><td class="state ok">Ships</td></tr>
+          <tr><td>Site isolation</td><td class="state ok">Ships</td><td class="state warn">Blocked</td></tr>
+          <tr><td>Web compatibility</td><td class="state warn">Partial</td><td class="state warn">Partial</td></tr>
+        </table>
+      </article>
+      <aside class="aside">
+        <header><b>Assistant</b><span>llama3.1 · local</span></header>
+        <div class="thread">
+          <div class="m me">What’s the main blocker for us?</div>
+          <div class="m"><span class="who">Assistant</span>Sandboxing and site isolation on Windows. The rest is engineering you can schedule; that one is a platform gap.</div>
+          <div class="m me">And the compositor?</div>
+          <div class="m"><span class="who">Assistant</span>One context per compositor, so one per window. Verso built its own to get multi-window.</div>
+        </div>
+        <footer><div class="field">Ask about this page…</div><button>Send</button></footer>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

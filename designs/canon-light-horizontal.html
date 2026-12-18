@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Canon — horizontal tabs, light</title>
+<style>
+  :root{
+    --frame:#ECECE9; --strip:#E2E2DE; --tab:#E3E3DF; --surface:#FFFFFF; --ink:#1A1B1E; --muted:#63666C;
+    --line:#D8D9D4; --accent:#2F6FDE; --ok:#2C7A54; --hover:rgba(20,22,26,.055);
+    --ui:ui-sans-serif,system-ui,"Segoe UI",Roboto,"Liberation Sans",sans-serif;
+    --mono:ui-monospace,"DejaVu Sans Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:var(--frame);color:var(--ink);font-family:var(--ui);font-size:13px;-webkit-font-smoothing:antialiased}
+
+  .app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+  /* tab strip */
+  .strip{height:40px;display:flex;align-items:flex-end;gap:2px;padding:0 8px 0 10px;flex:none;background:var(--strip)}
+  .tab{position:relative;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px 0 10px;min-width:0;flex:0 1 auto;max-width:232px;
+       border-radius:9px 9px 0 0;color:var(--muted);text-decoration:none;font-size:12.5px}
+  .tab .fav{width:14px;height:14px;border-radius:3px;background:#C9CBC5;flex:none}
+  .tab .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab .x{margin-left:auto;width:18px;height:18px;border-radius:5px;display:grid;place-items:center;color:var(--muted);flex:none;opacity:0}
+  .tab:hover{background:var(--hover);color:var(--ink)}
+  .tab:hover .x{opacity:1}
+  .tab.active{background:var(--frame);color:var(--ink);z-index:1}
+  .tab.active .fav{background:var(--accent)}
+  .tab.active .x{opacity:1}
+  .tab.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--frame)}
+  .newtab{width:28px;height:28px;margin-bottom:2px;border:0;border-radius:7px;background:none;color:var(--muted);display:grid;place-items:center}
+  .newtab:hover{background:var(--hover);color:var(--ink)}
+  .drag{flex:1}
+  .win{display:flex;align-self:center;gap:2px;margin-right:-2px;padding-left:8px}
+  .win button{width:34px;height:28px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:5px}
+  .win button:hover{background:var(--hover);color:var(--ink)}
+  .win button.close:hover{background:#D33A2C;color:#fff}
+
+  /* toolbar */
+  .bar{height:44px;display:flex;align-items:center;gap:6px;padding:0 8px;flex:none}
+  .icon{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--ink);display:grid;place-items:center;flex:none}
+  .icon:hover{background:var(--hover)}
+  .icon[disabled]{color:#B4B6B2}
+  .icon svg,.win svg,.newtab svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .sep{width:1px;height:20px;background:var(--line);margin:0 3px;flex:none}
+
+  .omni{flex:1;min-width:0;height:32px;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:9px;background:var(--surface);border:1px solid var(--line)}
+  .omni .lock{color:var(--muted);display:grid;place-items:center}
+  .omni .url{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--muted)}
+  .omni .url b{color:var(--ink);font-weight:450}
+  .shield{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px 0 8px;border-radius:8px;border:1px solid transparent;background:none;color:var(--ink)}
+  .shield:hover{background:var(--hover)}
+  .shield .n{font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .shield svg{color:var(--ok)}
+
+  /* content */
+  .view{flex:1;display:flex;min-height:0;background:var(--surface);border-top:1px solid var(--line)}
+  .doc{flex:1;overflow:hidden;padding:46px 56px 0;min-width:0}
+  .doc .meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11.5px}
+  .doc .meta i{font-style:normal;color:var(--ink)}
+  .doc h1{margin-top:10px;font-size:34px;line-height:1.16;letter-spacing:-.022em;font-weight:600;max-width:24ch}
+  .doc .lede{margin-top:12px;font-size:15px;line-height:1.6;color:#3C3F45;max-width:62ch}
+  .doc h2{margin-top:30px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .doc p{margin-top:8px;font-size:14.5px;line-height:1.65;max-width:68ch}
+  .doc code{font-family:var(--mono);font-size:12.5px;background:#F1F2EF;border:1px solid var(--line);padding:1px 4px;border-radius:4px}
+  .doc table{margin-top:10px;width:100%;max-width:64ch;border-collapse:collapse;font-size:13.5px}
+  .doc th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 0 7px;border-bottom:1px solid var(--line)}
+  .doc td{padding:8px 0;border-bottom:1px solid #EDEEEA}
+  .doc td:first-child{width:44%}
+  .doc .state{font-size:11px;font-variant-numeric:tabular-nums}
+  .doc .state.ok{color:var(--ok)} .doc .state.warn{color:#9A5A12}
+  .gutter{width:1px;background:var(--line);flex:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="strip">
+    <a class="tab active"><span class="fav"></span><span class="t">Servo embedding notes</span><span class="x">×</span></a>
+    <a class="tab"><span class="fav"></span><span class="t">October in Servo</span><span class="x">×</span></a>
+    <a class="tab"><span class="fav"></span><span class="t">Build runbook — E1</span><span class="x">×</span></a>
+    <a class="tab"><span class="fav"></span><span class="t">Weather</span><span class="x">×</span></a>
+    <button class="newtab" aria-label="New tab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div class="drag"></div>
+    <div class="win">
+      <button aria-label="Minimise"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <button aria-label="Maximise"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
+      <button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon" aria-label="Forward" disabled><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="icon" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.4 6.2"/><path d="M20 6v5h-5"/></svg></button>
+
+    <div class="omni">
+      <span class="lock"><svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="1.8" fill="none"><rect x="5.5" y="11" width="13" height="9" rx="1.5"/><path d="M8.5 11V8.2a3.5 3.5 0 017 0V11"/></svg></span>
+      <span class="url">notes.local/<b>servo-embedding</b></span>
+    </div>
+
+    <button class="shield" aria-label="Privacy: 12 requests blocked">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"><path d="M12 3.5l7 3v5.5c0 4.2-2.9 7.4-7 8.5-4.1-1.1-7-4.3-7-8.5V6.5l7-3z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></svg>
+      <span class="n">12</span>
+    </button>
+    <button class="icon" aria-label="Vertical tabs"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9.5 5v14"/></svg></button>
+    <button class="icon" aria-label="Assistant"><svg viewBox="0 0 24 24"><path d="M4.5 6.5h15v9.5H9l-4.5 3.5V6.5z"/></svg></button>
+    <button class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>
+  </div>
+
+  <div class="view">
+    <article class="doc">
+      <div class="meta"><i>Servo</i><span>·</span><span>25 Nov 2026</span><span>·</span><span>6 min read</span></div>
+      <h1>Embedding a Rust engine in a browser you control</h1>
+      <p class="lede">What Verso’s writeups actually say about compositor ownership, chrome IPC, and the platform gap that matters for us.</p>
+
+      <h2>Compositor per window</h2>
+      <p>Servo’s compositor accepts a single rendering context, and the embedder cannot reach it directly — events and messages travel over channels. Multiple windows therefore need multiple contexts, which is why Verso ended up writing its own.</p>
+
+      <h2>Chrome is a page too</h2>
+      <p>The navbar is rendered by the engine itself, so <code>postMessage</code>-shaped events do navigation and window control. Anything richer needs a custom DOM surface rather than more event variants.</p>
+
+      <h2>Where the gap is</h2>
+      <p>Multiprocess isolation exists on Linux and macOS. On Windows, site isolation and sandboxing are still outstanding — the same line that blocks us.</p>
+
+      <table>
+        <tr><th>Surface</th><th>Linux</th><th>Windows</th></tr>
+        <tr><td>Multiprocess</td><td class="state ok">Ships</td><td class="state ok">Ships</td></tr>
+        <tr><td>Site isolation</td><td class="state ok">Ships</td><td class="state warn">Blocked</td></tr>
+        <tr><td>Web compatibility</td><td class="state warn">Partial</td><td class="state warn">Partial</td></tr>
+      </table>
+    </article>
+  </div>
+</div>
+</body>
+</html>

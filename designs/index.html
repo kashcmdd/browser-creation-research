@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browser designs</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f3f0; --card:#fff; --ink:#1a1b1e; --muted:#63666c; --line:#d8d9d4; --accent:#2f6fde; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131417; --card:#1b1d21; --ink:#e7e8e5; --muted:#9a9da3; --line:#2a2d33; --accent:#6e9bff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 ui-sans-serif,system-ui,sans-serif; padding:40px 24px; }
+  main { max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.02em; }
+  p.lede { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 36px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  a.card { display:block; background: var(--card); border:1px solid var(--line); border-radius: 10px; overflow: hidden; color: inherit; text-decoration: none; }
+  a.card:hover { border-color: var(--accent); }
+  a.card img { display:block; width:100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; border-bottom: 1px solid var(--line); }
+  a.card div { padding: 10px 12px; }
+  a.card b { display:block; font-weight:600; }
+  a.card span { color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Browser designs</h1>
+  <p class="lede">Open any card. Self-contained HTML &mdash; no server, no build.</p>
+
+  <h2>Chosen direction &mdash; conventional chrome</h2>
+  <div class="grid">
+    <a class="card" href="canon-light-horizontal.html"><img src="screens/canon-light-horizontal.png" alt=""><div><b>Light &mdash; horizontal tabs</b><span>Default state</span></div></a>
+    <a class="card" href="canon-dark-vertical.html"><img src="screens/canon-dark-vertical.png" alt=""><div><b>Dark &mdash; vertical tabs + assistant</b><span>Second tab mode, panel open</span></div></a>
+  </div>
+
+  <h2>Rejected directions (archived)</h2>
+  <div class="grid">
+    <a class="card" href="assigned-museum.html"><img src="screens/assigned-museum.png" alt=""><div><b>Museum wayfinding</b><span>Assigned &mdash; room bands, wall labels</span></div></a>
+    <a class="card" href="pick-catalogue.html"><img src="screens/pick-catalogue.png" alt=""><div><b>Library catalogue</b><span>Index cards, accession numbers</span></div></a>
+    <a class="card" href="challenger-console.html"><img src="screens/challenger-console.png" alt=""><div><b>Dark-first console</b><span>Seams, isolated destructive action</span></div></a>
+    <a class="card" href="challenger-lexicon.html"><img src="screens/challenger-lexicon.png" alt=""><div><b>Lexicon</b><span>Serif chrome, keyboard addresses</span></div></a>
+  </div>
+</main>
+</body>
+</html>

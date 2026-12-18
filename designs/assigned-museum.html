@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Museum — assigned direction</title>
+<style>
+  :root{
+    --paper:#F5F3EE; --ink:#15161A; --muted:#57595A; --line:#D6D3C9;
+    --room:#2440E6; --room-ink:#F5F3EE;
+    --ui:"Helvetica Neue",Arial,"Liberation Sans",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:#0E0F11;font-family:var(--ui);color:var(--ink);-webkit-font-smoothing:antialiased}
+  .window{display:grid;grid-template-columns:260px 1fr;height:100vh;background:var(--paper);overflow:hidden}
+
+  /* rail */
+  .rail{display:flex;flex-direction:column;min-width:0}
+  .room{background:var(--room);color:var(--room-ink);padding:18px 20px 16px;display:flex;align-items:baseline;gap:12px}
+  .room b{font-size:46px;line-height:.85;letter-spacing:-.04em;font-weight:600}
+  .room span{font-size:10px;letter-spacing:.22em;font-weight:600}
+  .room small{margin-left:auto;font-size:10px;letter-spacing:.14em;opacity:.8}
+
+  .tabs{flex:1;overflow:hidden;padding:14px 0}
+  .tab{display:flex;align-items:center;gap:10px;height:42px;padding:0 18px;font-size:13.5px;color:var(--ink);text-decoration:none}
+  .tab .dot{width:9px;height:9px;border-radius:1px;background:var(--line);flex:none}
+  .tab .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab .x{margin-left:auto;color:var(--muted);font-size:15px;line-height:1}
+  .tab.active{background:var(--ink);color:var(--paper)}
+  .tab.active .dot{background:var(--room)}
+  .tab.active .x{color:var(--paper)}
+  .tab.pinned .label{font-weight:600}
+  .rule{height:1px;background:var(--line);margin:10px 18px}
+
+  .railfoot{padding:14px 18px 18px;border-top:1px solid var(--line);display:grid;gap:10px}
+  .railfoot .cap{font-size:10.5px;letter-spacing:.13em;color:var(--muted)}
+  .railfoot .rooms{display:flex;gap:6px}
+  .railfoot .rooms span{flex:1;padding:6px 0;text-align:center;font-size:11px;letter-spacing:.1em;border:1px solid var(--line);color:var(--muted)}
+  .railfoot .rooms .on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+  /* main */
+  main{display:flex;flex-direction:column;min-width:0}
+  .toolbar{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--line)}
+  .icon{width:28px;height:28px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0}
+  .icon svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .omni{flex:1;height:32px;border:1px solid var(--line);background:#FBF9F5;display:flex;align-items:center;gap:9px;padding:0 11px;font-size:13px;color:var(--muted);min-width:0}
+  .omni b{color:var(--ink);font-weight:400}
+  .omni .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .placard{display:flex;align-items:center;gap:7px;border:1px solid var(--ink);padding:5px 8px;font-size:9.5px;letter-spacing:.16em;font-weight:600;white-space:nowrap}
+  .placard i{width:7px;height:7px;background:var(--room);display:block}
+
+  .stage{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}
+  .page{overflow:hidden;padding:44px 52px 0;min-width:0}
+  .page h1{font-size:40px;line-height:1.06;letter-spacing:-.035em;font-weight:600;max-width:22ch}
+  .page .deck{margin-top:14px;font-size:16px;line-height:1.55;color:var(--muted);max-width:56ch}
+  .page h2{margin-top:30px;font-size:11px;letter-spacing:.2em;font-weight:700;text-transform:uppercase;color:var(--muted)}
+  .page p{margin-top:9px;font-size:14.5px;line-height:1.62;max-width:68ch}
+  .page code{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:12.5px;background:#EAE7DF;padding:1px 4px}
+  .page table{margin-top:12px;width:100%;max-width:66ch;border-collapse:collapse;font-size:13px}
+  .page th{text-align:left;font-size:9.5px;letter-spacing:.16em;font-weight:700;color:var(--muted);padding:0 0 7px;border-bottom:1px solid var(--ink)}
+  .page td{padding:8px 0;border-bottom:1px solid var(--line)}
+  .page td:first-child{width:42%}
+  .page .state{font-size:9.5px;letter-spacing:.14em;font-weight:700}
+  .page .state.ok{color:#2C6349}
+  .page .state.warn{color:#8F5511}
+
+  .assistant{border-left:1px solid var(--line);display:flex;flex-direction:column;background:#EFECE5}
+  .a-head{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  .a-head h3{font-size:10px;letter-spacing:.2em;font-weight:700}
+  .a-head p{margin-top:6px;font-size:11.5px;color:var(--muted)}
+  .a-body{flex:1;padding:18px;display:grid;gap:16px;align-content:start}
+  .msg{font-size:13px;line-height:1.55}
+  .msg.me{color:var(--muted);padding-left:12px;border-left:2px solid var(--line)}
+  .msg .who{display:block;font-size:9.5px;letter-spacing:.16em;font-weight:700;margin-bottom:5px}
+  .a-foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .a-foot .field{flex:1;height:32px;border:1px solid var(--line);background:#FBF9F5;font-size:12px;color:var(--muted);display:flex;align-items:center;padding:0 10px}
+  .a-foot button{height:32px;padding:0 12px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font-size:11px;letter-spacing:.08em;font-weight:600}
+
+  .ask-mobile{display:none}
+  @media (max-width:1180px){
+    .stage{grid-template-columns:1fr}
+    .assistant{display:none}
+    .ask-mobile{display:grid}
+    .page{padding:34px 40px 0}
+  }
+</style>
+</head>
+<body>
+<div class="window">
+  <aside class="rail">
+    <div class="room"><b>02</b><span>RESEARCH</span><small>4 TABS</small></div>
+    <nav class="tabs">
+      <a class="tab active"><span class="dot"></span><span class="label">Servo embedding notes</span><span class="x">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">October in Servo</span><span class="x">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">Build runbook — E1</span><span class="x">×</span></a>
+      <a class="tab pinned"><span class="dot"></span><span class="label">Weather</span><span class="x">×</span></a>
+      <div class="rule"></div>
+      <a class="tab"><span class="dot"></span><span class="label">Ladybird alpha</span><span class="x">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">Firefox 159 notes</span><span class="x">×</span></a>
+      <a class="tab"><span class="dot"></span><span class="label">uBlock filter syntax</span><span class="x">×</span></a>
+    </nav>
+    <div class="railfoot">
+      <div class="cap">ROOMS</div>
+      <div class="rooms"><span>01</span><span class="on">02</span><span>03</span><span>04</span></div>
+    </div>
+  </aside>
+  <main>
+    <div class="toolbar">
+      <button class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="icon" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="icon" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 6.1"/><path d="M20 5v6h-6"/></svg></button>
+      <div class="omni">
+        <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="1.8" fill="none"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        <span class="path">servo.org/blog/2026/11/25/<b>october-in-servo</b></span>
+      </div>
+      <div class="placard"><i></i>RFP ON · 12 BLOCKED</div>
+      <button class="icon ask-mobile" aria-label="Assistant"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4V6z"/></svg></button>
+      <button class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/></svg></button>
+    </div>
+    <div class="stage">
+      <article class="page">
+        <h1>Servo embedding notes</h1>
+        <p class="deck">What Verso’s writeups actually say about putting a Rust engine inside a browser you control.</p>
+        <h2>Compositor per window</h2>
+        <p>Servo’s compositor accepts a single rendering context, and the embedder cannot reach it directly — events and messages travel over channels. Multiple windows therefore need multiple contexts.</p>
+        <h2>Chrome is a page too</h2>
+        <p>The navbar in Verso is rendered by the engine itself, so <code>postMessage</code>-shaped events do navigation and window control. Anything richer needs a custom DOM surface.</p>
+        <h2>Where the gap is</h2>
+        <p>Multiprocess isolation exists on Linux and macOS. On Windows, site isolation and sandboxing are the outstanding work — which is the same line that blocks us.</p>
+        <h2>What that means here</h2>
+        <table>
+          <tr><th>Surface</th><th>Linux</th><th>Windows</th></tr>
+          <tr><td>Multiprocess</td><td class="state ok">SHIPS</td><td class="state ok">SHIPS</td></tr>
+          <tr><td>Site isolation</td><td class="state ok">SHIPS</td><td class="state warn">BLOCKED</td></tr>
+          <tr><td>Web compatibility</td><td class="state warn">PARTIAL</td><td class="state warn">PARTIAL</td></tr>
+        </table>
+      </article>
+      <aside class="assistant">
+        <div class="a-head">
+          <h3>ASSISTANT</h3>
+          <p>Ollama · llama3.1 · local</p>
+        </div>
+        <div class="a-body">
+          <div class="msg me">What’s the main blocker for us?</div>
+          <div class="msg"><span class="who">ASSISTANT</span>Sandboxing and site isolation on Windows. The rest is engineering you can schedule; that one is a platform gap.</div>
+          <div class="msg me">And the compositor?</div>
+          <div class="msg"><span class="who">ASSISTANT</span>One context per compositor, so one per window. Verso had to build its own to get multi-window.</div>
+        </div>
+        <div class="a-foot"><div class="field">Ask about this page…</div><button>Send</button></div>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>
