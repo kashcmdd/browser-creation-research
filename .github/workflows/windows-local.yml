@@ -92,6 +92,13 @@ jobs:
           if (-not (Test-Path "$bin\browser\chrome\browser\content\browser\commandPalette.mjs")) { throw "command palette missing from build" }
           Write-Host "fork markers present in dist/bin"
 
+      - name: Install distribution policies
+        shell: cmd
+        run: |
+          mkdir C:\build\obj\dist\bin\distribution 2>nul
+          copy /Y "%GITHUB_WORKSPACE%\e6\policies.json" C:\build\obj\dist\bin\distribution\policies.json || exit /b 1
+          type C:\build\obj\dist\bin\distribution\policies.json
+
       - name: Runtime audit (Marionette, headless)
         shell: cmd
         timeout-minutes: 10

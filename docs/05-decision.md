@@ -371,7 +371,7 @@ permissions` is declared.
 
 | Risk | Why accepted / what to revisit |
 |---|---|
-| OCSP off, CRLite off, Safe Browsing off | No revocation checking, no phishing/malware warnings. Accepted for the privacy baseline; revisit before this is used by anyone else. |
+| CRLite off, Safe Browsing off | No phishing/malware warnings and no CRLite revocation. **OCSP re-enabled (soft-fail)** after the audit so basic revocation is back. Revisit Safe Browsing before others use it. |
 | `security.remote_settings.intermediates.enabled=false` | Sites with incomplete chains can show "unknown issuer". Re-enable if seen. |
 | TRR mode 3, confirmation skipped, captive-portal detection off | Hotel/airport Wi-Fi login pages may not resolve; if Mullvad DoH is unreachable, browsing stops. Consider mode 2 or keeping portal detection. |
 | RFP forces a light content scheme | Clashes with the dark-first design. Consider `privacy.fingerprintingProtection` for daily use. |
@@ -456,3 +456,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-19 | Rev 19: 0000 adds placeholder **Canon identity**, Mozilla AI defaults off, updater off; verified applying cleanly to release base files. New Windows run dispatched | Claude audit items #3/#4 and ML default |
 | 2026-12-19 | Rev 20: prefs moved to `firefox-branding.js`; palette scope (tabs/bookmarks/history, RFP confirm, light-dark+forced-colors, focus containment); blocker popup with toggle + per-site allowlist; sentinels check both prefs files | Review follow-up |
 | 2026-12-19 | Rev 21: **runtime audit** added — CI launches built firefox.exe headless with Marionette and asserts live appID/vendor, vertical tabs, RFP, DoH, ML off, updater off, cookieBehavior, palette object + overlay, and a page load. Closes the static-only verification gap | Review problem #1 |
+| 2026-12-19 | Rev 22: P1 endpoint overrides (merino/newtab merino/smartwindow), telemetry pings off, HTTPS-only on, IP Protection off, **OCSP re-enabled**; `e6/policies.json` distribution lockdown; `spike/regen.sh`; download checksum unavailable (404) | Audit leftovers |

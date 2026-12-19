@@ -1,0 +1,17 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableAppUpdate": true,
+    "DisablePocket": true,
+    "DisableDefaultBrowserAgent": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "NoDefaultBookmarks": true,
+    "Preferences": {
+      "dom.security.https_only_mode": { "Value": true, "Status": "default" },
+      "privacy.resistFingerprinting": { "Value": true, "Status": "default" },
+      "browser.ml.chat.enabled": { "Value": false, "Status": "default" }
+    }
+  }
+}

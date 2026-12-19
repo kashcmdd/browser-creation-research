@@ -84,6 +84,12 @@ grep -q 'sidebar\.verticalTabs", true' "$BUILT_PREFS" "$BUILT_BRANDING" || fail 
 [ -f "$OBJ/dist/bin/browser/chrome/browser/content/browser/commandPalette.mjs" ] || fail "command palette missing from build (patch not in)"
 echo "fork markers present in dist/bin"
 
+if [ -f "$(dirname "$0")/policies.json" ]; then
+  mkdir -p "$OBJ/dist/bin/distribution"
+  cp "$(dirname "$0")/policies.json" "$OBJ/dist/bin/distribution/policies.json"
+  echo "installed distribution/policies.json"
+fi
+
 step "run"
 echo "launching. Verify: window opens, vertical tabs are on by default,"
 echo "Ctrl+K opens the command palette."

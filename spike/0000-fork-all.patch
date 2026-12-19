@@ -527,10 +527,10 @@ index f42e11ddad..ef7fa2b0b2 100644
 +MOZ_APP_DISPLAYNAME=Canon
  MOZ_MACBUNDLE_ID=nightlyunofficial
 diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
-index f22dd0a51c..e793b8058c 100644
+index f22dd0a51c..70d342b9a1 100644
 --- a/browser/branding/unofficial/pref/firefox-branding.js
 +++ b/browser/branding/unofficial/pref/firefox-branding.js
-@@ -30,3 +30,128 @@ pref("app.update.badgeWaitTime", 0);
+@@ -30,3 +30,141 @@ pref("app.update.badgeWaitTime", 0);
  // Number of usages of the web console.
  // If this is less than 5, then pasting code into the web console is disabled
  pref("devtools.selfxss.count", 5);
@@ -610,7 +610,8 @@ index f22dd0a51c..e793b8058c 100644
 +pref("browser.safebrowsing.downloads.enabled", false);
 +pref("security.remote_settings.crlite_filters.enabled", false);
 +pref("security.remote_settings.intermediates.enabled", false);
-+pref("security.OCSP.enabled", 0);
++// OCSP re-enabled (soft-fail): revocation checking back on; see risk table.
++pref("security.OCSP.enabled", 1);
 +pref("extensions.getAddons.cache.enabled", false);
 +pref("extensions.systemAddon.update.enabled", false);
 +pref("browser.search.update", false);
@@ -659,6 +660,18 @@ index f22dd0a51c..e793b8058c 100644
 +pref("app.update.enabled", false);
 +pref("app.update.url", "");
 +pref("app.update.url.manual", "");
++
++// ---- P1 endpoint overrides + stricter defaults ----
++pref("browser.urlbar.merino.endpointURL", "");
++pref("browser.newtabpage.activity-stream.discoverystream.merino-provider.endpoint", "");
++pref("browser.smartwindow.searchQuery.endpointURL", "");
++pref("toolkit.telemetry.archive.enabled", false);
++pref("toolkit.telemetry.shutdownPingSender.enabled", false);
++pref("toolkit.telemetry.firstShutdownPing.enabled", false);
++pref("toolkit.telemetry.newProfilePing.enabled", false);
++pref("toolkit.telemetry.bhrPing.enabled", false);
++pref("browser.ipProtection.enabled", false);
++pref("dom.security.https_only_mode", true);
 diff --git a/browser/moz.configure b/browser/moz.configure
 index 232e0fad11..442613b0c9 100644
 --- a/browser/moz.configure
