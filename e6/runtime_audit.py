@@ -17,7 +17,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from marionette_driver.marionette import Marionette
 
@@ -55,9 +57,28 @@ def main():
         if client is None:
             raise SystemExit("could not connect to Marionette")
 
-        # Page load check in content context.
-        client.navigate("data:text/html,<title>audit-ok</title><p>audit body</p>")
-        title = client.execute_script("return document.title")
+        # Page load check in content context. WebDriver refuses/hangs on
+        # data: navigation, so serve a tiny page on loopback.
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<!doctype html><title>audit-ok</title><p>audit body</p>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            page_url = f"http://127.0.0.1:{server.server_address[1]}/"
+            client.navigate(page_url)
+            title = client.execute_script("return document.title")
+        finally:
+            server.shutdown()
 
         # Live state in chrome context.
         client.set_context("chrome")
