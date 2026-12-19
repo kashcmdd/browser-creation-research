@@ -84,7 +84,9 @@ jobs:
         shell: powershell
         run: |
           $bin = "C:\build\obj\dist\bin"
-          $prefs = Get-Content "$bin\browser\defaults\preferences\firefox.js" -Raw
+          $brandPath = "$bin\browser\defaults\preferences\firefox-branding.js"
+          if (-not (Test-Path $brandPath)) { throw "built branding prefs missing" }
+          $prefs = (Get-Content "$bin\browser\defaults\preferences\firefox.js" -Raw) + "`n" + (Get-Content $brandPath -Raw)
           if ($prefs -notmatch 'dns\.mullvad\.net') { throw "privacy baseline missing from built prefs" }
           if ($prefs -notmatch 'sidebar\.verticalTabs", true') { throw "fork defaults missing from built prefs" }
           if (-not (Test-Path "$bin\browser\chrome\browser\content\browser\commandPalette.mjs")) { throw "command palette missing from build" }

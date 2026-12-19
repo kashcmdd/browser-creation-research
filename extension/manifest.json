@@ -45,6 +45,7 @@
   },
   "action": {
     "default_title": "Blocker",
-    "default_icon": "icon.svg"
+    "default_icon": "icon.svg",
+    "default_popup": "src/popup.html"
   }
 }

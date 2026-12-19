@@ -13,7 +13,11 @@ Rev 12 already said the sequence was retired).
 ## What 0000 contains
 
 - Chrome defaults: vertical tabs on, blank new tab, telemetry off.
-- Command palette (`Ctrl+K`), toast-free, canon palette CSS.
+- **Prefs live in `browser/branding/unofficial/pref/firefox-branding.js`**, not
+  the tail of `firefox.js` (branding file loads later and churns less).
+- Command palette (`Ctrl+K`): static commands, open-tab switch, bookmark and
+  history search (Places), two-step confirmation for turning RFP off, focus
+  containment/restore, theme-aware `light-dark()` + forced-colors CSS.
 - Canon tab-strip CSS + `--tab-min-height` change.
 - Privacy baseline (RFP + letterboxing, ETP strict, TCP, DoH as TRR-only) —
   see the accepted risks in `docs/05-decision.md`.

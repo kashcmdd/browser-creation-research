@@ -1,12 +1,541 @@
-diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
-index f0d0ffd43d..37a171df20 100644
---- a/browser/app/profile/firefox.js
-+++ b/browser/app/profile/firefox.js
-@@ -4057,3 +4057,127 @@ pref("distribution.mozillaonline.ignore", true);
- #ifdef XP_MACOSX
-   pref("browser.macAppMenu.setAsDefaultShown", false);
- #endif
+diff --git a/browser/base/content/browser-main.js b/browser/base/content/browser-main.js
+index e7fa54f3a8..c2addbbbec 100644
+--- a/browser/base/content/browser-main.js
++++ b/browser/base/content/browser-main.js
+@@ -19,6 +19,7 @@
+   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabnote-menu.mjs", { global: "current" });
+   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabs.mjs", { global: "current" });
+   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabsplitview.mjs", { global: "current" });
++  ChromeUtils.importESModule("chrome://browser/content/commandPalette.mjs", { global: "current" });
+   Services.scriptloader.loadSubScript("chrome://browser/content/places/places-menupopup.js", this);
+   Services.scriptloader.loadSubScript("chrome://browser/content/search/autocomplete-popup.js", this);
+   Services.scriptloader.loadSubScript("chrome://browser/content/search/searchbar.js", this);
+diff --git a/browser/base/content/browser.xhtml b/browser/base/content/browser.xhtml
+index cad59bbbcc..83f23b13f0 100644
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -115,6 +115,8 @@
+ 
+   <title data-l10n-id="browser-main-window-default-title"></title>
+ 
++  <link rel="stylesheet" href="chrome://browser/content/commandPalette.css" />
 +
+   <script src="chrome://browser/content/global-scripts.js"></script>
+   <script src="chrome://browser/content/browser-main.js"></script>
+ </head>
+diff --git a/browser/base/content/commandPalette.css b/browser/base/content/commandPalette.css
+new file mode 100644
+index 0000000000..923d27fd6c
+--- /dev/null
++++ b/browser/base/content/commandPalette.css
+@@ -0,0 +1,107 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++/* Command palette surface. Colours follow the document color-scheme (the
++ * browser theme, not just the OS) via light-dark(); forced-colors gets the
++ * system palette. */
++
++#command-palette-overlay {
++  position: fixed;
++  inset: 0;
++  z-index: 2147483647;
++  display: flex;
++  align-items: flex-start;
++  justify-content: center;
++  padding-top: 12vh;
++  background: rgb(12 13 15 / 32%);
++}
++
++#command-palette-overlay[hidden] {
++  display: none;
++}
++
++#command-palette-overlay .cp-box {
++  width: min(620px, 86vw);
++  border: 1px solid light-dark(#d8d9d4, #2a2d33);
++  border-radius: 12px;
++  background: light-dark(#ffffff, #1b1d21);
++  color: light-dark(#1a1b1e, #e7e8e5);
++  box-shadow: 0 18px 48px rgb(10 12 16 / 28%);
++  overflow: hidden;
++  font: 13px/1.4 ui-sans-serif, system-ui, sans-serif;
++}
++
++#command-palette-overlay .cp-input {
++  width: 100%;
++  border: 0;
++  border-bottom: 1px solid light-dark(#d8d9d4, #2a2d33);
++  padding: 14px 16px;
++  font: inherit;
++  font-size: 15px;
++  color: inherit;
++  background: transparent;
++}
++
++#command-palette-overlay .cp-input:focus {
++  outline: 2px solid light-dark(#2f6fde, #6e9bff);
++  outline-offset: -2px;
++}
++
++#command-palette-overlay .cp-list {
++  margin: 0;
++  padding: 6px;
++  list-style: none;
++  max-height: 320px;
++  overflow-y: auto;
++}
++
++#command-palette-overlay .cp-item {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  padding: 9px 10px;
++  border-radius: 8px;
++  cursor: default;
++}
++
++#command-palette-overlay .cp-item.cp-selected {
++  background: light-dark(#eef1f8, #272b31);
++}
++
++#command-palette-overlay .cp-label {
++  flex: 1;
++  min-width: 0;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++#command-palette-overlay .cp-hint {
++  color: light-dark(#63666c, #9a9da3);
++  font-variant-numeric: tabular-nums;
++  flex: none;
++}
++
++#command-palette-overlay .cp-confirm {
++  color: light-dark(#8f5511, #e0af68);
++  font-size: 11.5px;
++  flex: none;
++}
++
++@media (forced-colors: active) {
++  #command-palette-overlay .cp-box {
++    border-color: CanvasText;
++    background: Canvas;
++    color: CanvasText;
++  }
++  #command-palette-overlay .cp-item.cp-selected {
++    outline: 2px solid Highlight;
++    background: Highlight;
++    color: HighlightText;
++  }
++  #command-palette-overlay .cp-hint,
++  #command-palette-overlay .cp-confirm {
++    color: inherit;
++  }
++}
+diff --git a/browser/base/content/commandPalette.mjs b/browser/base/content/commandPalette.mjs
+new file mode 100644
+index 0000000000..5f2b640ce0
+--- /dev/null
++++ b/browser/base/content/commandPalette.mjs
+@@ -0,0 +1,348 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++// Command palette wired directly to the browser window.
++// Static commands plus dynamic results: open tabs, bookmarks, history.
++
++const HTML_NS = "http://www.w3.org/1999/xhtml";
++const OVERLAY_ID = "command-palette-overlay";
++
++function el(doc, tag, props = {}) {
++  const node = doc.createElementNS(HTML_NS, tag);
++  for (const [key, value] of Object.entries(props)) {
++    if (key === "class") {
++      node.className = value;
++    } else {
++      node.setAttribute(key, value);
++    }
++  }
++  return node;
++}
++
++function openUrl(win, url) {
++  if (typeof win.openTrustedLinkIn === "function") {
++    win.openTrustedLinkIn(url, "tab");
++  } else {
++    win.gBrowser?.addTab?.(url);
++  }
++}
++
++const STATIC_ACTIONS = win => {
++  const rfpOn = Services.prefs.getBoolPref("privacy.resistFingerprinting", false);
++  return [
++    {
++      id: "new-tab",
++      label: "New tab",
++      hint: "Ctrl+T",
++      run: w => w.gBrowser?.addTab?.("about:newtab"),
++    },
++    {
++      id: "close-tab",
++      label: "Close tab",
++      hint: "Ctrl+W",
++      run: w => w.gBrowser?.removeCurrentTab?.({ animate: false }),
++    },
++    {
++      id: "vertical-tabs",
++      label: "Toggle vertical tabs",
++      hint: "",
++      run: w => {
++        const pref = "sidebar.verticalTabs";
++        Services.prefs.setBoolPref(pref, !Services.prefs.getBoolPref(pref));
++      },
++    },
++    {
++      id: "privacy",
++      label: "Privacy settings",
++      hint: "",
++      run: w => openUrl(w, "about:preferences#privacy"),
++    },
++    {
++      // Turning off the core privacy feature must not be a one-keystroke
++      // accident: first Enter arms it, second Enter commits.
++      id: "rfp",
++      label: `Resist Fingerprinting: ${rfpOn ? "ON" : "OFF"} — turn ${rfpOn ? "off" : "on"}`,
++      hint: "",
++      confirm: true,
++      run: w => {
++        const pref = "privacy.resistFingerprinting";
++        Services.prefs.setBoolPref(pref, !Services.prefs.getBoolPref(pref));
++      },
++    },
++  ];
++};
++
++class CommandPalette {
++  constructor(win) {
++    this.win = win;
++    this.doc = win.document;
++    this.index = 0;
++    this.filtered = [];
++    this.pendingConfirm = null;
++    this.searchSeq = 0;
++    this.build();
++    this.refresh();
++  }
++
++  build() {
++    const overlay = el(this.doc, "div", { id: OVERLAY_ID, hidden: "true" });
++    const box = el(this.doc, "div", {
++      class: "cp-box",
++      role: "dialog",
++      "aria-modal": "true",
++      "aria-label": "Command palette",
++    });
++    const input = el(this.doc, "input", {
++      class: "cp-input",
++      type: "text",
++      placeholder: "Type a command, tab, bookmark or history…",
++      "aria-label": "Command palette",
++      autocomplete: "off",
++      spellcheck: "false",
++    });
++    const list = el(this.doc, "ul", { class: "cp-list", role: "listbox" });
++
++    box.append(input, list);
++    overlay.append(box);
++    this.doc.documentElement.append(overlay);
++
++    this.overlay = overlay;
++    this.input = input;
++    this.list = list;
++
++    overlay.addEventListener("mousedown", event => {
++      if (event.target === overlay) {
++        this.close();
++      }
++    });
++    input.addEventListener("input", () => {
++      this.pendingConfirm = null;
++      this.refresh();
++    });
++    input.addEventListener("keydown", event => this.onKey(event));
++
++    this.win.addEventListener(
++      "keydown",
++      event => {
++        const accel = event.ctrlKey || event.metaKey;
++        if (accel && !event.shiftKey && event.code === "KeyK" && !event.defaultPrevented) {
++          event.preventDefault();
++          event.stopPropagation();
++          this.toggle();
++        }
++      },
++      true
++    );
++  }
++
++  onKey(event) {
++    switch (event.key) {
++      case "Escape":
++        event.preventDefault();
++        event.stopPropagation();
++        this.close();
++        break;
++      case "Tab":
++        // Only the input is focusable inside the palette; keep focus contained.
++        event.preventDefault();
++        break;
++      case "ArrowDown":
++        event.preventDefault();
++        this.pendingConfirm = null;
++        this.move(1);
++        break;
++      case "ArrowUp":
++        event.preventDefault();
++        this.pendingConfirm = null;
++        this.move(-1);
++        break;
++      case "Enter":
++        event.preventDefault();
++        this.run();
++        break;
++    }
++  }
++
++  async refresh() {
++    const query = this.input.value.trim();
++    const q = query.toLowerCase();
++    const seq = ++this.searchSeq;
++
++    const staticMatches = STATIC_ACTIONS(this.win).filter(
++      a => !q || a.label.toLowerCase().includes(q)
++    );
++    const dynamic = await this.dynamicActions(query);
++    if (seq !== this.searchSeq) {
++      return; // superseded by later keystrokes
++    }
++
++    this.filtered = [...staticMatches, ...dynamic].slice(0, 40);
++    this.index = Math.min(this.index, Math.max(0, this.filtered.length - 1));
++    this.renderList();
++  }
++
++  async dynamicActions(query) {
++    const q = query.toLowerCase();
++    const out = [];
++
++    // Switch to open tab
++    const tabs = this.win.gBrowser?.tabs || [];
++    for (const tab of tabs) {
++      if (tab.closed) {
++        continue;
++      }
++      const label = tab.label || tab.getAttribute?.("label") || "";
++      if (!q || label.toLowerCase().includes(q)) {
++        out.push({
++          id: `tab:${label}`,
++          label: `Switch to: ${label}`,
++          hint: "Tab",
++          run: w => {
++            w.gBrowser.selectedTab = tab;
++          },
++        });
++      }
++    }
++
++    if (q.length < 2) {
++      return out.slice(0, 8);
++    }
++
++    // Bookmarks
++    try {
++      const bookmarks = await PlacesUtils.bookmarks.search(query);
++      for (const b of bookmarks.slice(0, 5)) {
++        if (!b.url) {
++          continue;
++        }
++        out.push({
++          id: `bookmark:${b.guid}`,
++          label: `Bookmark: ${b.title || b.url}`,
++          hint: "Bookmark",
++          run: w => openUrl(w, String(b.url)),
++        });
++      }
++    } catch (error) {
++      console.error("palette bookmark search failed", error);
++    }
++
++    // History
++    try {
++      const { PlacesQuery } = ChromeUtils.importESModule(
++        "resource://gre/modules/PlacesQuery.sys.mjs"
++      );
++      const visits = await new PlacesQuery().searchHistory(query, 5);
++      for (const v of visits || []) {
++        const url = v.url || (v.uri ? String(v.uri) : "");
++        if (!url) {
++          continue;
++        }
++        out.push({
++          id: `history:${url}`,
++          label: `History: ${v.title || url}`,
++          hint: "History",
++          run: w => openUrl(w, url),
++        });
++      }
++    } catch (error) {
++      console.error("palette history search failed", error);
++    }
++
++    return out;
++  }
++
++  move(delta) {
++    if (!this.filtered.length) {
++      return;
++    }
++    this.index = (this.index + delta + this.filtered.length) % this.filtered.length;
++    this.renderList();
++  }
++
++  run() {
++    const action = this.filtered[this.index];
++    if (!action) {
++      this.close();
++      return;
++    }
++    if (action.confirm && this.pendingConfirm !== action.id) {
++      this.pendingConfirm = action.id;
++      this.renderList();
++      return;
++    }
++    this.pendingConfirm = null;
++    this.close();
++    try {
++      action.run(this.win);
++    } catch (error) {
++      console.error("command palette action failed", action.id, error);
++    }
++  }
++
++  renderList() {
++    this.list.replaceChildren();
++    this.filtered.forEach((action, i) => {
++      const item = el(this.doc, "li", {
++        class: i === this.index ? "cp-item cp-selected" : "cp-item",
++      });
++      const label = el(this.doc, "span", { class: "cp-label" });
++      label.textContent = action.label;
++      item.append(label);
++      if (action.hint) {
++        const hint = el(this.doc, "span", { class: "cp-hint" });
++        hint.textContent = action.hint;
++        item.append(hint);
++      }
++      if (action.confirm && this.pendingConfirm === action.id) {
++        const warn = el(this.doc, "span", { class: "cp-confirm" });
++        warn.textContent = "Press Enter again to confirm";
++        item.append(warn);
++      }
++      item.addEventListener("mousedown", event => {
++        event.preventDefault();
++        this.index = i;
++        this.renderList();
++      });
++      item.addEventListener("click", () => {
++        this.index = i;
++        this.run();
++      });
++      this.list.append(item);
++    });
++  }
++
++  toggle() {
++    if (this.overlay.hidden) {
++      this.open();
++    } else {
++      this.close();
++    }
++  }
++
++  open() {
++    this.previousFocus = this.doc.activeElement;
++    this.pendingConfirm = null;
++    this.overlay.hidden = false;
++    this.input.value = "";
++    this.index = 0;
++    this.refresh();
++    this.input.focus();
++  }
++
++  close() {
++    this.overlay.hidden = true;
++    this.pendingConfirm = null;
++    // Restore focus so closing the palette never strands the keyboard.
++    if (this.previousFocus && typeof this.previousFocus.focus === "function") {
++      try {
++        this.previousFocus.focus();
++      } catch {}
++    }
++    this.previousFocus = null;
++  }
++}
++
++if (!window.gCommandPalette) {
++  window.gCommandPalette = new CommandPalette(window);
++}
+diff --git a/browser/base/content/navigator-toolbox.inc.xhtml b/browser/base/content/navigator-toolbox.inc.xhtml
+index 720341041e..01987fc3d2 100644
+--- a/browser/base/content/navigator-toolbox.inc.xhtml
++++ b/browser/base/content/navigator-toolbox.inc.xhtml
+@@ -38,6 +38,7 @@
+       <hbox id="TabsToolbar-customization-target" flex="1">
+         <tabs id="tabbrowser-tabs"
+               is="tabbrowser-tabs"
++              class="canon-tabs"
+               aria-multiselectable="true"
+               setfocus="false"
+               tooltip="tabbrowser-tab-tooltip"
+diff --git a/browser/base/jar.mn b/browser/base/jar.mn
+index 1ab7c6c030..0b3f6798a1 100644
+--- a/browser/base/jar.mn
++++ b/browser/base/jar.mn
+@@ -35,6 +35,8 @@ browser.jar:
+         content/browser/aboutTabCrashed.xhtml         (content/aboutTabCrashed.xhtml)
+         content/browser/blanktab.html                 (content/blanktab.html)
+         content/browser/browser.js                    (content/browser.js)
++        content/browser/commandPalette.mjs            (content/commandPalette.mjs)
++        content/browser/commandPalette.css            (content/commandPalette.css)
+ *       content/browser/browser.xhtml                 (content/browser.xhtml)
+         content/browser/browser-a11yUtils.js          (content/browser-a11yUtils.js)
+         content/browser/browser-addons.js             (content/browser-addons.js)
+diff --git a/browser/branding/unofficial/configure.sh b/browser/branding/unofficial/configure.sh
+index f42e11ddad..ef7fa2b0b2 100644
+--- a/browser/branding/unofficial/configure.sh
++++ b/browser/branding/unofficial/configure.sh
+@@ -2,5 +2,5 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-MOZ_APP_DISPLAYNAME=Nightly
++MOZ_APP_DISPLAYNAME=Canon
+ MOZ_MACBUNDLE_ID=nightlyunofficial
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index f22dd0a51c..e793b8058c 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -30,3 +30,128 @@ pref("app.update.badgeWaitTime", 0);
+ // Number of usages of the web console.
+ // If this is less than 5, then pasting code into the web console is disabled
+ pref("devtools.selfxss.count", 5);
++
++// ==== fork prefs (moved here from firefox.js: branding file loads later, churns less) ====
 +// ---- fork defaults (spike) ----
 +pref("sidebar.revamp", true);
 +pref("sidebar.verticalTabs", true);
@@ -130,385 +659,6 @@ index f0d0ffd43d..37a171df20 100644
 +pref("app.update.enabled", false);
 +pref("app.update.url", "");
 +pref("app.update.url.manual", "");
-diff --git a/browser/base/content/browser-main.js b/browser/base/content/browser-main.js
-index e7fa54f3a8..c2addbbbec 100644
---- a/browser/base/content/browser-main.js
-+++ b/browser/base/content/browser-main.js
-@@ -19,6 +19,7 @@
-   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabnote-menu.mjs", { global: "current" });
-   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabs.mjs", { global: "current" });
-   ChromeUtils.importESModule("chrome://browser/content/tabbrowser/tabsplitview.mjs", { global: "current" });
-+  ChromeUtils.importESModule("chrome://browser/content/commandPalette.mjs", { global: "current" });
-   Services.scriptloader.loadSubScript("chrome://browser/content/places/places-menupopup.js", this);
-   Services.scriptloader.loadSubScript("chrome://browser/content/search/autocomplete-popup.js", this);
-   Services.scriptloader.loadSubScript("chrome://browser/content/search/searchbar.js", this);
-diff --git a/browser/base/content/browser.xhtml b/browser/base/content/browser.xhtml
-index cad59bbbcc..83f23b13f0 100644
---- a/browser/base/content/browser.xhtml
-+++ b/browser/base/content/browser.xhtml
-@@ -115,6 +115,8 @@
- 
-   <title data-l10n-id="browser-main-window-default-title"></title>
- 
-+  <link rel="stylesheet" href="chrome://browser/content/commandPalette.css" />
-+
-   <script src="chrome://browser/content/global-scripts.js"></script>
-   <script src="chrome://browser/content/browser-main.js"></script>
- </head>
-diff --git a/browser/base/content/commandPalette.css b/browser/base/content/commandPalette.css
-new file mode 100644
-index 0000000000..62e5918506
---- /dev/null
-+++ b/browser/base/content/commandPalette.css
-@@ -0,0 +1,94 @@
-+/* This Source Code Form is subject to the terms of the Mozilla Public
-+ * License, v. 2.0. If a copy of the MPL was not distributed with this
-+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-+
-+/* Spike chrome: the command palette surface, in the canon palette. */
-+
-+#command-palette-overlay {
-+  position: fixed;
-+  inset: 0;
-+  z-index: 2147483647;
-+  display: flex;
-+  align-items: flex-start;
-+  justify-content: center;
-+  padding-top: 12vh;
-+  background: rgba(12, 13, 15, 0.32);
-+}
-+
-+#command-palette-overlay[hidden] {
-+  display: none;
-+}
-+
-+#command-palette-overlay .cp-box {
-+  width: min(620px, 86vw);
-+  border: 1px solid #d8d9d4;
-+  border-radius: 12px;
-+  background: #ffffff;
-+  box-shadow: 0 18px 48px rgba(10, 12, 16, 0.28);
-+  overflow: hidden;
-+  font: 13px/1.4 ui-sans-serif, system-ui, sans-serif;
-+  color: #1a1b1e;
-+}
-+
-+#command-palette-overlay .cp-input {
-+  width: 100%;
-+  border: 0;
-+  border-bottom: 1px solid #d8d9d4;
-+  padding: 14px 16px;
-+  font: inherit;
-+  font-size: 15px;
-+  color: inherit;
-+  background: transparent;
-+}
-+
-+#command-palette-overlay .cp-input:focus {
-+  outline: 2px solid #2f6fde;
-+  outline-offset: -2px;
-+}
-+
-+#command-palette-overlay .cp-list {
-+  margin: 0;
-+  padding: 6px;
-+  list-style: none;
-+  max-height: 320px;
-+  overflow-y: auto;
-+}
-+
-+#command-palette-overlay .cp-item {
-+  display: flex;
-+  align-items: center;
-+  gap: 12px;
-+  padding: 9px 10px;
-+  border-radius: 8px;
-+  cursor: default;
-+}
-+
-+#command-palette-overlay .cp-item.cp-selected {
-+  background: #eef1f8;
-+}
-+
-+#command-palette-overlay .cp-label {
-+  flex: 1;
-+}
-+
-+#command-palette-overlay .cp-hint {
-+  color: #63666c;
-+  font-variant-numeric: tabular-nums;
-+}
-+
-+@media (prefers-color-scheme: dark) {
-+  #command-palette-overlay .cp-box {
-+    border-color: #2a2d33;
-+    background: #1b1d21;
-+    color: #e7e8e5;
-+  }
-+  #command-palette-overlay .cp-input {
-+    border-bottom-color: #2a2d33;
-+  }
-+  #command-palette-overlay .cp-item.cp-selected {
-+    background: #272b31;
-+  }
-+  #command-palette-overlay .cp-hint {
-+    color: #9a9da3;
-+  }
-+}
-diff --git a/browser/base/content/commandPalette.mjs b/browser/base/content/commandPalette.mjs
-new file mode 100644
-index 0000000000..739482be75
---- /dev/null
-+++ b/browser/base/content/commandPalette.mjs
-@@ -0,0 +1,212 @@
-+/* This Source Code Form is subject to the terms of the Mozilla Public
-+ * License, v. 2.0. If a copy of the MPL was not distributed with this
-+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-+
-+// Spike: a command palette wired directly to the browser window.
-+// Deliberately small: no localization, no preferences, no persistence.
-+// It exists to put our chrome work into the tree so the rebase can be measured.
-+
-+const HTML_NS = "http://www.w3.org/1999/xhtml";
-+const OVERLAY_ID = "command-palette-overlay";
-+
-+const ACTIONS = [
-+  {
-+    id: "new-tab",
-+    label: "New tab",
-+    hint: "Ctrl+T",
-+    run: w => w.gBrowser?.addTab?.("about:newtab"),
-+  },
-+  {
-+    id: "close-tab",
-+    label: "Close tab",
-+    hint: "Ctrl+W",
-+    run: w => w.gBrowser?.removeCurrentTab?.({ animate: false }),
-+  },
-+  {
-+    id: "vertical-tabs",
-+    label: "Toggle vertical tabs",
-+    hint: "",
-+    run: w => {
-+      const pref = "sidebar.verticalTabs";
-+      Services.prefs.setBoolPref(pref, !Services.prefs.getBoolPref(pref));
-+    },
-+  },
-+  {
-+    id: "privacy",
-+    label: "Privacy settings",
-+    hint: "",
-+    run: w => w.gBrowser?.addTab?.("about:preferences#privacy"),
-+  },
-+  {
-+    id: "rfp",
-+    label: "Toggle Resist Fingerprinting",
-+    hint: "",
-+    run: w => {
-+      const pref = "privacy.resistFingerprinting";
-+      Services.prefs.setBoolPref(pref, !Services.prefs.getBoolPref(pref));
-+    },
-+  },
-+];
-+
-+function el(doc, tag, props = {}) {
-+  const node = doc.createElementNS(HTML_NS, tag);
-+  for (const [key, value] of Object.entries(props)) {
-+    if (key === "class") {
-+      node.className = value;
-+    } else {
-+      node.setAttribute(key, value);
-+    }
-+  }
-+  return node;
-+}
-+
-+class CommandPalette {
-+  constructor(win) {
-+    this.win = win;
-+    this.doc = win.document;
-+    this.index = 0;
-+    this.filtered = ACTIONS;
-+    this.build();
-+  }
-+
-+  build() {
-+    const overlay = el(this.doc, "div", { id: OVERLAY_ID, hidden: "true" });
-+    const box = el(this.doc, "div", { class: "cp-box", role: "dialog" });
-+    const input = el(this.doc, "input", {
-+      class: "cp-input",
-+      type: "text",
-+      placeholder: "Type a command…",
-+      "aria-label": "Command palette",
-+    });
-+    const list = el(this.doc, "ul", { class: "cp-list" });
-+
-+    box.append(input, list);
-+    overlay.append(box);
-+    this.doc.documentElement.append(overlay);
-+
-+    this.overlay = overlay;
-+    this.input = input;
-+    this.list = list;
-+
-+    overlay.addEventListener("mousedown", event => {
-+      if (event.target === overlay) {
-+        this.close();
-+      }
-+    });
-+    input.addEventListener("input", () => this.render());
-+    input.addEventListener("keydown", event => this.onKey(event));
-+
-+    this.win.addEventListener(
-+      "keydown",
-+      event => {
-+        const accel = event.ctrlKey || event.metaKey;
-+        if (accel && !event.shiftKey && event.code === "KeyK" && !event.defaultPrevented) {
-+          event.preventDefault();
-+          event.stopPropagation();
-+          this.toggle();
-+        }
-+      },
-+      true
-+    );
-+  }
-+
-+  onKey(event) {
-+    switch (event.key) {
-+      case "Escape":
-+        event.preventDefault();
-+        this.close();
-+        break;
-+      case "ArrowDown":
-+        event.preventDefault();
-+        this.move(1);
-+        break;
-+      case "ArrowUp":
-+        event.preventDefault();
-+        this.move(-1);
-+        break;
-+      case "Enter":
-+        event.preventDefault();
-+        this.run();
-+        break;
-+    }
-+  }
-+
-+  move(delta) {
-+    if (!this.filtered.length) {
-+      return;
-+    }
-+    this.index = (this.index + delta + this.filtered.length) % this.filtered.length;
-+    this.render();
-+  }
-+
-+  run() {
-+    const action = this.filtered[this.index];
-+    this.close();
-+    if (!action) {
-+      return;
-+    }
-+    try {
-+      action.run(this.win);
-+    } catch (error) {
-+      console.error("command palette action failed", action.id, error);
-+    }
-+  }
-+
-+  render() {
-+    const query = this.input.value.trim().toLowerCase();
-+    this.filtered = ACTIONS.filter(a => a.label.toLowerCase().includes(query));
-+    this.index = Math.min(this.index, Math.max(0, this.filtered.length - 1));
-+
-+    this.list.replaceChildren();
-+    this.filtered.forEach((action, i) => {
-+      const item = el(this.doc, "li", {
-+        class: i === this.index ? "cp-item cp-selected" : "cp-item",
-+      });
-+      item.append(el(this.doc, "span", { class: "cp-label" }));
-+      item.firstChild.textContent = action.label;
-+      if (action.hint) {
-+        const hint = el(this.doc, "span", { class: "cp-hint" });
-+        hint.textContent = action.hint;
-+        item.append(hint);
-+      }
-+      item.addEventListener("mousedown", event => {
-+        event.preventDefault();
-+        this.index = i;
-+        this.run();
-+      });
-+      this.list.append(item);
-+    });
-+  }
-+
-+  toggle() {
-+    if (this.overlay.hidden) {
-+      this.open();
-+    } else {
-+      this.close();
-+    }
-+  }
-+
-+  open() {
-+    this.previousFocus = this.doc.activeElement;
-+    this.overlay.hidden = false;
-+    this.input.value = "";
-+    this.index = 0;
-+    this.render();
-+    this.input.focus();
-+  }
-+
-+  close() {
-+    this.overlay.hidden = true;
-+    // Restore focus so closing the palette never strands the keyboard.
-+    if (this.previousFocus && typeof this.previousFocus.focus === "function") {
-+      try {
-+        this.previousFocus.focus();
-+      } catch {}
-+    }
-+    this.previousFocus = null;
-+  }
-+}
-+
-+if (!window.gCommandPalette) {
-+  window.gCommandPalette = new CommandPalette(window);
-+}
-diff --git a/browser/base/content/navigator-toolbox.inc.xhtml b/browser/base/content/navigator-toolbox.inc.xhtml
-index 720341041e..01987fc3d2 100644
---- a/browser/base/content/navigator-toolbox.inc.xhtml
-+++ b/browser/base/content/navigator-toolbox.inc.xhtml
-@@ -38,6 +38,7 @@
-       <hbox id="TabsToolbar-customization-target" flex="1">
-         <tabs id="tabbrowser-tabs"
-               is="tabbrowser-tabs"
-+              class="canon-tabs"
-               aria-multiselectable="true"
-               setfocus="false"
-               tooltip="tabbrowser-tab-tooltip"
-diff --git a/browser/base/jar.mn b/browser/base/jar.mn
-index 1ab7c6c030..0b3f6798a1 100644
---- a/browser/base/jar.mn
-+++ b/browser/base/jar.mn
-@@ -35,6 +35,8 @@ browser.jar:
-         content/browser/aboutTabCrashed.xhtml         (content/aboutTabCrashed.xhtml)
-         content/browser/blanktab.html                 (content/blanktab.html)
-         content/browser/browser.js                    (content/browser.js)
-+        content/browser/commandPalette.mjs            (content/commandPalette.mjs)
-+        content/browser/commandPalette.css            (content/commandPalette.css)
- *       content/browser/browser.xhtml                 (content/browser.xhtml)
-         content/browser/browser-a11yUtils.js          (content/browser-a11yUtils.js)
-         content/browser/browser-addons.js             (content/browser-addons.js)
-diff --git a/browser/branding/unofficial/configure.sh b/browser/branding/unofficial/configure.sh
-index f42e11ddad..ef7fa2b0b2 100644
---- a/browser/branding/unofficial/configure.sh
-+++ b/browser/branding/unofficial/configure.sh
-@@ -2,5 +2,5 @@
- # License, v. 2.0. If a copy of the MPL was not distributed with this
- # file, You can obtain one at http://mozilla.org/MPL/2.0/.
- 
--MOZ_APP_DISPLAYNAME=Nightly
-+MOZ_APP_DISPLAYNAME=Canon
- MOZ_MACBUNDLE_ID=nightlyunofficial
 diff --git a/browser/moz.configure b/browser/moz.configure
 index 232e0fad11..442613b0c9 100644
 --- a/browser/moz.configure

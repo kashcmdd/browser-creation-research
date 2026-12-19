@@ -195,8 +195,12 @@ Fixed in both Windows workflows and `e6/setup.sh`:
 The 2026-12-13 trunk-base artifact had the same question around it; treat any
 Windows binary not produced by a run with these checks as unverified.
 
-Also from the same audit, still open: the artifact identifies as Mozilla
-Nightly (application.ini vendor/name/ID/remoting name); binaries are unsigned
+Fixed after that audit (Rev 19–20): placeholder **Canon** identity
+(vendor/ID/basename/remoting/display name), Mozilla AI + updater prefs off,
+prefs moved out of `firefox.js` into `firefox-branding.js`, build sentinels
+point at both prefs files.
+
+Still open from the audit: binaries are unsigned
 and `maintenanceservice.exe` should not be installed; artifact builds ship
 Mozilla's prebuilt crashreporter/updater/pingsender components and onnxruntime
 + mozilla AI defaults (browser.ml.*, smartwindow, mlpa endpoint); bundled
@@ -450,3 +454,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-18 | Rev 17: Windows build at **release base `240969af59`** green (23m52s, 386 MB, smoke test ran); Taildropped to owner's PC + release `win-build-2026-12-18` | Release-base verification |
 | 2026-12-19 | Rev 18: **false green exposed** — 2026-12-18 release-base artifact was stock Firefox (CRLF made `git apply` fail; cmd step passed on last command). Fixed: LF clone/patch, fail-fast, post-apply and post-build sentinels in both Windows workflows + setup.sh. Branding/unsigned/AI-defaults noted open | Claude static audit of zip + CI log |
 | 2026-12-19 | Rev 19: 0000 adds placeholder **Canon identity**, Mozilla AI defaults off, updater off; verified applying cleanly to release base files. New Windows run dispatched | Claude audit items #3/#4 and ML default |
+| 2026-12-19 | Rev 20: prefs moved to `firefox-branding.js`; palette scope (tabs/bookmarks/history, RFP confirm, light-dark+forced-colors, focus containment); blocker popup with toggle + per-site allowlist; sentinels check both prefs files | Review follow-up |

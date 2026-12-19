@@ -77,8 +77,10 @@ du -sh "$OBJ" 2>/dev/null || true
 
 step "verify fork is in the output"
 BUILT_PREFS="$OBJ/dist/bin/browser/defaults/preferences/firefox.js"
-grep -q 'dns\.mullvad\.net' "$BUILT_PREFS" || fail "privacy baseline missing from built prefs (patch not in)"
-grep -q 'sidebar\.verticalTabs", true' "$BUILT_PREFS" || fail "fork defaults missing from built prefs (patch not in)"
+BUILT_BRANDING="$OBJ/dist/bin/browser/defaults/preferences/firefox-branding.js"
+[ -f "$BUILT_BRANDING" ] || fail "built branding prefs missing (patch not in)"
+grep -q 'dns\.mullvad\.net' "$BUILT_PREFS" "$BUILT_BRANDING" || fail "privacy baseline missing from built prefs (patch not in)"
+grep -q 'sidebar\.verticalTabs", true' "$BUILT_PREFS" "$BUILT_BRANDING" || fail "fork defaults missing from built prefs (patch not in)"
 [ -f "$OBJ/dist/bin/browser/chrome/browser/content/browser/commandPalette.mjs" ] || fail "command palette missing from build (patch not in)"
 echo "fork markers present in dist/bin"
 

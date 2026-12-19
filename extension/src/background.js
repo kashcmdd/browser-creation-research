@@ -11,7 +11,7 @@ import { PRESETS, resolvePreset } from "./providers.js";
 import { streamChat, listModels } from "./ai.js";
 import { setKey, getKey, hasKey, clearKey } from "./keys.js";
 import { redactText, stripUrl, hostOf } from "./redact.js";
-import { blockerState } from "./blocker.js";
+import { blockerState, setBlockingEnabled, allowSite } from "./blocker.js";
 
 const CONFIG_KEY = "config";
 const EGRESS_KEY = "egressLog";
@@ -112,6 +112,12 @@ browser.runtime.onMessage.addListener(async (msg) => {
 
     case "blocker":
       return blockerState();
+
+    case "blocker-set-enabled":
+      return setBlockingEnabled(msg.enabled);
+
+    case "blocker-allow-site":
+      return allowSite(msg.host);
 
     case "egress": {
       const stored = await browser.storage.local.get(EGRESS_KEY);

@@ -6,11 +6,14 @@
 //
 // Scope: subresource requests only, and never on a site's own pages — a listed
 // product (e.g. hotjar.com) must still work when you open its dashboard.
+// User control: on/off toggle and per-site allowlist, both in the popup.
 
 import { BLOCKLIST } from "./blocklist.js";
 
 const domains = new Set(BLOCKLIST);
 const state = {
+  enabled: true,
+  allow: new Set(),
   blocked: 0,
   byDomain: {},
   custom: 0,
@@ -42,6 +45,14 @@ function sameSite(a, b) {
   return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
 }
 
+function allowedPage(pageHost) {
+  if (!pageHost) return false;
+  for (const site of state.allow) {
+    if (sameSite(pageHost, site)) return true;
+  }
+  return false;
+}
+
 let flushTimer = null;
 function scheduleFlush() {
   if (flushTimer) return;
@@ -55,19 +66,22 @@ function scheduleFlush() {
       browser.action.setBadgeText({ text: total ? String(total) : "" });
       browser.action.setBadgeBackgroundColor({ color: "#2C7A54" });
     } catch {
-      // action API unavailable (e.g. unit context)
+      // action API unavailable
     }
   }, 250);
 }
 
 function onBeforeRequest(details) {
+  if (!state.enabled) return {};
+
   const host = hostOf(details.url);
   if (!host) return {};
 
   // Don't break a site's own pages: skip when the request is first-party to
-  // the page or frame that made it.
+  // the page or frame that made it, or the page is allowlisted.
   const pageHost = hostOf(details.documentUrl || details.originUrl || "");
   if (sameSite(host, pageHost)) return {};
+  if (allowedPage(pageHost)) return {};
 
   const domain = matchHost(host);
   if (!domain) return {};
@@ -100,27 +114,62 @@ browser.webRequest.onBeforeRequest.addListener(
   ["blocking"]
 );
 
-// Optional user additions (also used by the A/B test). Kept separate from the
-// shipped list so a test fixture never ships as a blocked site.
+// Load persisted settings and user additions (also used by the A/B test).
 browser.storage.local
-  .get("customBlocklist")
-  .then(({ customBlocklist }) => {
-    if (!Array.isArray(customBlocklist)) return;
-    for (const d of customBlocklist) {
-      if (typeof d === "string" && d.trim()) {
-        domains.add(d.trim().toLowerCase());
-        state.custom += 1;
+  .get({ blockerEnabled: true, blockerAllowlist: [], customBlocklist: [] })
+  .then(stored => {
+    state.enabled = stored.blockerEnabled !== false;
+    if (Array.isArray(stored.blockerAllowlist)) {
+      for (const d of stored.blockerAllowlist) {
+        if (typeof d === "string" && d.trim()) state.allow.add(d.trim().toLowerCase());
+      }
+    }
+    if (Array.isArray(stored.customBlocklist)) {
+      for (const d of stored.customBlocklist) {
+        if (typeof d === "string" && d.trim()) {
+          domains.add(d.trim().toLowerCase());
+          state.custom += 1;
+        }
       }
     }
   })
   .catch(() => {});
 
+export async function setBlockingEnabled(enabled) {
+  state.enabled = Boolean(enabled);
+  await browser.storage.local.set({ blockerEnabled: state.enabled });
+  if (!state.enabled) {
+    try {
+      browser.action.setBadgeText({ text: "" });
+    } catch {}
+  } else {
+    scheduleFlush();
+  }
+  return blockerState();
+}
+
+export async function allowSite(host) {
+  const clean = String(host || "").trim().toLowerCase();
+  if (!clean) return blockerState();
+  state.allow.add(clean);
+  await browser.storage.local.set({ blockerAllowlist: [...state.allow] });
+  return blockerState();
+}
+
+export async function clearAllowlist() {
+  state.allow.clear();
+  await browser.storage.local.set({ blockerAllowlist: [] });
+  return blockerState();
+}
+
 export function blockerState() {
   return {
     ready: true,
+    enabled: state.enabled,
     blocked: state.blocked,
     domains: domains.size,
     custom: state.custom,
-    byDomain: state.byDomain,
+    byDomain: { ...state.byDomain },
+    allowlist: [...state.allow],
   };
 }
