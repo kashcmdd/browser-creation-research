@@ -167,6 +167,25 @@ rather than vibes. E8 is a feasibility check on the part most likely to be
 deferred and then become urgent — it only needs to prove the plumbing, not
 ship an assistant.
 
+### E6 pass (2026-12-19) — first fully verified Windows fork build
+
+Run `50553590973`, 27m59s, release base `240969af59`. All steps green:
+apply (LF), build, static sentinel (prefs + palette file + `application.ini`
+Canon), policies installed, **runtime audit** (Marionette headless against the
+built `firefox.exe`), smoke test, upload.
+
+Live state observed by the audit: `verticalTabs: true`, `rfp: true`,
+`letterboxing: true`, `trrMode: 2` (Mullvad DoH), `mlChat: false`,
+`smartwindow: false`, `updateAuto: false`, `cookieBehavior: 5`,
+`paletteObject/paletteOverlay: true`, `tabCount: 1`, page loaded
+(`contentTitle: audit-ok`). `application.ini`: Vendor=Canon, Name=Canon,
+RemotingName=canon, ID `{7c9c2f6e-…}`.
+
+Known artifact-build limits: `Services.appinfo.{ID,vendor,name}` come from
+Mozilla's prebuilt `firefox-bin` (runtime shows Mozilla/Firefox; full build
+needed to rebrand the shell); binaries unsigned; prebuilt crashreporter/
+updater/pingsender still present.
+
 ### E6 correction (2026-12-19) — the 2026-12-18 release-base artifact was **stock Firefox**
 
 Claude's static audit of the zip found no fork markers: zero hits for
@@ -463,3 +482,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-19 | Rev 22: P1 endpoint overrides (merino/newtab merino/smartwindow), telemetry pings off, HTTPS-only on, IP Protection off, **OCSP re-enabled**; `e6/policies.json` distribution lockdown; `spike/regen.sh`; download checksum unavailable (404) | Audit leftovers |
 | 2026-12-19 | Rev 23: decisions — TRR **mode 2** fallback (captive portals usable), RFP kept default; runtime audit expects mode 2 | Owner delegated the two risk calls |
 | 2026-12-19 | Rev 24: runtime audit passes locally on the fork build. Learned artifact builds keep prebuilt app shell → `Services.appinfo` ID/vendor/name still Mozilla; identity check moved to `application.ini` (Canon), runtime appinfo informational; sentinels check `application.ini` | Audit failure diagnosis |
+| 2026-12-19 | Rev 25: **E6 pass** — Windows CI build + runtime audit all green at release base; artifact `win-build-2026-12-19` (sha256 9fd16a01…). Human window check still pending; artifact-build identity limit recorded | Run 50553590973 |
