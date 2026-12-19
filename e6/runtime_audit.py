@@ -90,6 +90,19 @@ def main():
         env["MOZ_DISABLE_CONTENT_SANDBOX"] = "1"
 
     args = [binary, "--marionette", "--headless", "--profile", profile, page_url]
+
+    # Artifact builds keep Mozilla's prebuilt app shell, so Services.appinfo
+    # (ID/vendor/name) is baked in and cannot be rebranded without a full
+    # build. application.ini, which our patch does generate, is checked instead.
+    app_ini = {}
+    try:
+        with open(os.path.join(os.path.dirname(binary), "application.ini"), errors="replace") as fh:
+            for line in fh:
+                if "=" in line:
+                    k, _, v = line.strip().partition("=")
+                    app_ini[k] = v
+    except OSError:
+        pass
     proc = subprocess.Popen(args, env=env, stdout=log_fh, stderr=subprocess.STDOUT)
 
     client = None
@@ -117,6 +130,10 @@ def main():
                 break
             time.sleep(1)
 
+        state["applicationIniVendor"] = app_ini.get("Vendor", "")
+        state["applicationIniName"] = app_ini.get("Name", "")
+        state["applicationIniID"] = app_ini.get("ID", "")
+        state["applicationIniRemoting"] = app_ini.get("RemotingName", "")
         print(json.dumps(state, indent=2, sort_keys=True))
 
         if report_only:
@@ -125,7 +142,9 @@ def main():
         title = state.get("contentTitle", "")
         failures = []
         expect = [
-            (state.get("appID") == APP_ID, f"appID is {state.get('appID')} not {APP_ID}"),
+            (state.get("applicationIniVendor") == "Canon", f"application.ini vendor is {state.get('applicationIniVendor')!r}"),
+            (state.get("applicationIniID") == APP_ID, f"application.ini app ID is {state.get('applicationIniID')!r}"),
+            (state.get("applicationIniRemoting") == "canon", f"application.ini remoting name is {state.get('applicationIniRemoting')!r}"),
             (state.get("verticalTabs") is True, "sidebar.verticalTabs is not true"),
             (state.get("rfp") is True, "privacy.resistFingerprinting is not true"),
             (state.get("letterboxing") is True, "letterboxing is not true"),

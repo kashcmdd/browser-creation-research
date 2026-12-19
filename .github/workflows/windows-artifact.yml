@@ -130,6 +130,9 @@ jobs:
           if ($prefs -notmatch 'dns\.mullvad\.net') { throw "privacy baseline missing from built prefs" }
           if ($prefs -notmatch 'sidebar\.verticalTabs", true') { throw "fork defaults missing from built prefs" }
           if (-not (Test-Path "$bin\browser\chrome\browser\content\browser\commandPalette.mjs")) { throw "command palette missing from build" }
+          $ini = Get-Content "$bin\application.ini" -Raw
+          if ($ini -notmatch 'Vendor=Canon') { throw "application.ini vendor is not Canon" }
+          if ($ini -notmatch '7c9c2f6e-3d0a-4a1e-9e6f-2b7f5d4a1c11') { throw "application.ini app ID is not Canon" }
           Write-Host "fork markers present in dist/bin"
 
       - name: Install distribution policies

@@ -195,8 +195,12 @@ Fixed in both Windows workflows and `e6/setup.sh`:
 The 2026-12-13 trunk-base artifact had the same question around it; treat any
 Windows binary not produced by a run with these checks as unverified.
 
-Fixed after that audit (Rev 19–20): placeholder **Canon** identity
-(vendor/ID/basename/remoting/display name), Mozilla AI + updater prefs off,
+Fixed after that audit (Rev 19–20): placeholder **Canon** identity in
+application.ini/branding (vendor/ID/basename/remoting/display name). **Artifact
+builds cannot rebrand `Services.appinfo`** — `ID`/`vendor`/`name` come from
+Mozilla's prebuilt `firefox-bin`; a full build is needed for that; the audit
+checks `application.ini` on disk and prints runtime appinfo as informational.
+Mozilla AI + updater prefs off,
 prefs moved out of `firefox.js` into `firefox-branding.js`, build sentinels
 point at both prefs files.
 
@@ -458,3 +462,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-19 | Rev 21: **runtime audit** added — CI launches built firefox.exe headless with Marionette and asserts live appID/vendor, vertical tabs, RFP, DoH, ML off, updater off, cookieBehavior, palette object + overlay, and a page load. Closes the static-only verification gap | Review problem #1 |
 | 2026-12-19 | Rev 22: P1 endpoint overrides (merino/newtab merino/smartwindow), telemetry pings off, HTTPS-only on, IP Protection off, **OCSP re-enabled**; `e6/policies.json` distribution lockdown; `spike/regen.sh`; download checksum unavailable (404) | Audit leftovers |
 | 2026-12-19 | Rev 23: decisions — TRR **mode 2** fallback (captive portals usable), RFP kept default; runtime audit expects mode 2 | Owner delegated the two risk calls |
+| 2026-12-19 | Rev 24: runtime audit passes locally on the fork build. Learned artifact builds keep prebuilt app shell → `Services.appinfo` ID/vendor/name still Mozilla; identity check moved to `application.ini` (Canon), runtime appinfo informational; sentinels check `application.ini` | Audit failure diagnosis |
