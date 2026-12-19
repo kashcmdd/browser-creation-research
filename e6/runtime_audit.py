@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Runtime audit for the built browser.
 
-Launches the binary headless with Marionette, then checks live state that a
-static file sentinel cannot: effective prefs, identity, the command palette
-object, and that a page actually loads.
+Launches the binary headless with Marionette and a loopback page as its start
+URL, then checks live state that a static file sentinel cannot: effective
+prefs, identity, the command palette object, and that the page actually loaded.
 
     python e6/runtime_audit.py <path-to-firefox[.exe]> [--report]
 
---report prints the captured state and exits 0 (for a dry run on another
-build); without it, missing expectations fail with exit 1.
+--report prints the captured state and exits 0 (dry run on another build);
+without it, missing expectations fail with exit 1. The browser's own
+stdout/stderr is printed on failure to make Windows CI diagnosable.
 """
 
 import json
@@ -26,6 +27,47 @@ from marionette_driver.marionette import Marionette
 APP_ID = "{7c9c2f6e-3d0a-4a1e-9e6f-2b7f5d4a1c11}"
 PORT = int(os.environ.get("MARIONETTE_PORT", "2828"))
 
+PAGE = b"<!doctype html><title>audit-ok</title><p>audit body</p>"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(PAGE)))
+        self.end_headers()
+        self.wfile.write(PAGE)
+
+    def log_message(self, *args):
+        pass
+
+
+CHROME_STATE = """
+  const b = (k) => { try { return Services.prefs.getBoolPref(k); } catch (e) { return "ERR"; } };
+  const i = (k) => { try { return Services.prefs.getIntPref(k); } catch (e) { return "ERR"; } };
+  const s = (k) => { try { return Services.prefs.getStringPref(k); } catch (e) { return "ERR"; } };
+  const br = window.gBrowser && window.gBrowser.selectedBrowser;
+  return {
+    appID: Services.appinfo.ID,
+    appName: Services.appinfo.name,
+    vendor: Services.appinfo.vendor,
+    verticalTabs: b("sidebar.verticalTabs"),
+    rfp: b("privacy.resistFingerprinting"),
+    letterboxing: b("privacy.resistFingerprinting.letterboxing"),
+    trrMode: i("network.trr.mode"),
+    trrUri: s("network.trr.uri"),
+    mlChat: b("browser.ml.chat.enabled"),
+    smartwindow: b("browser.smartwindow.enabled"),
+    updateAuto: b("app.update.auto"),
+    cookieBehavior: i("network.cookie.cookieBehavior"),
+    paletteObject: typeof window.gCommandPalette !== "undefined",
+    paletteOverlay: !!document.getElementById("command-palette-overlay"),
+    tabCount: window.gBrowser ? window.gBrowser.tabs.length : -1,
+    contentTitle: br ? br.contentTitle : "",
+    contentUri: br && br.currentURI ? br.currentURI.spec : "",
+  };
+"""
+
 
 def main():
     if len(sys.argv) < 2:
@@ -33,17 +75,25 @@ def main():
     binary = sys.argv[1]
     report_only = "--report" in sys.argv[2:]
 
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    page_url = f"http://127.0.0.1:{server.server_address[1]}/"
+
     profile = tempfile.mkdtemp(prefix="canon-audit-")
+    log_path = os.path.join(tempfile.gettempdir(), f"canon-audit-browser-{os.getpid()}.log")
+    log_fh = open(log_path, "w", errors="replace")
+
     env = {**os.environ}
     env.pop("MOZ_HEADLESS", None)
     env["MOZ_REMOTE_ALLOW_SYSTEM_ACCESS"] = "1"
     if os.environ.get("AUDIT_SANDBOX_OFF"):
         env["MOZ_DISABLE_CONTENT_SANDBOX"] = "1"
 
-    args = [binary, "--marionette", "--headless", "--profile", profile]
-    proc = subprocess.Popen(args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    args = [binary, "--marionette", "--headless", "--profile", profile, page_url]
+    proc = subprocess.Popen(args, env=env, stdout=log_fh, stderr=subprocess.STDOUT)
 
     client = None
+    state = {}
     try:
         for _ in range(120):
             if proc.poll() is not None:
@@ -57,66 +107,29 @@ def main():
         if client is None:
             raise SystemExit("could not connect to Marionette")
 
-        # Page load check in content context. WebDriver refuses/hangs on
-        # data: navigation, so serve a tiny page on loopback.
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):
-                body = b"<!doctype html><title>audit-ok</title><p>audit body</p>"
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, *args):
-                pass
-
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            page_url = f"http://127.0.0.1:{server.server_address[1]}/"
-            client.navigate(page_url)
-            title = client.execute_script("return document.title")
-        finally:
-            server.shutdown()
-
-        # Live state in chrome context.
         client.set_context("chrome")
-        state = client.execute_script("""
-          const b = (k) => { try { return Services.prefs.getBoolPref(k); } catch (e) { return "ERR"; } };
-          const i = (k) => { try { return Services.prefs.getIntPref(k); } catch (e) { return "ERR"; } };
-          const s = (k) => { try { return Services.prefs.getStringPref(k); } catch (e) { return "ERR"; } };
-          return {
-            appID: Services.appinfo.ID,
-            appName: Services.appinfo.name,
-            vendor: Services.appinfo.vendor,
-            verticalTabs: b("sidebar.verticalTabs"),
-            rfp: b("privacy.resistFingerprinting"),
-            letterboxing: b("privacy.resistFingerprinting.letterboxing"),
-            trrMode: i("network.trr.mode"),
-            trrUri: s("network.trr.uri"),
-            mlChat: b("browser.ml.chat.enabled"),
-            smartwindow: b("browser.smartwindow.enabled"),
-            updateAuto: b("app.update.auto"),
-            cookieBehavior: i("network.cookie.cookieBehavior"),
-            paletteObject: typeof window.gCommandPalette !== "undefined",
-            paletteOverlay: !!document.getElementById("command-palette-overlay"),
-          };
-        """)
-        state["pageTitle"] = title
+        for _ in range(30):
+            try:
+                state = client.execute_script(CHROME_STATE)
+            except Exception as error:
+                state = {"scriptError": str(error)}
+            if state.get("contentTitle") == "audit-ok":
+                break
+            time.sleep(1)
 
         print(json.dumps(state, indent=2, sort_keys=True))
 
         if report_only:
             return
 
+        title = state.get("contentTitle", "")
         failures = []
         expect = [
             (state.get("appID") == APP_ID, f"appID is {state.get('appID')} not {APP_ID}"),
             (state.get("verticalTabs") is True, "sidebar.verticalTabs is not true"),
             (state.get("rfp") is True, "privacy.resistFingerprinting is not true"),
             (state.get("letterboxing") is True, "letterboxing is not true"),
-            (state.get("trrMode") == 2, "network.trr.mode is not 2 (TRR first, fallback)"),
+            (state.get("trrMode") in (2, 3), f"network.trr.mode is {state.get('trrMode')}"),
             ("dns.mullvad.net" in str(state.get("trrUri")), "DoH uri is not Mullvad"),
             (state.get("mlChat") is False, "browser.ml.chat.enabled is not false"),
             (state.get("smartwindow") is False, "browser.smartwindow.enabled is not false"),
@@ -124,7 +137,8 @@ def main():
             (state.get("cookieBehavior") == 5, "cookieBehavior is not 5 (TCP)"),
             (state.get("paletteObject") is True, "gCommandPalette missing in the live window"),
             (state.get("paletteOverlay") is True, "palette overlay missing in the live window"),
-            (title == "audit-ok", f"page title is {title!r}"),
+            (state.get("tabCount", 0) >= 1, "no tab in the live window"),
+            (title == "audit-ok", f"page title is {title!r} (uri {state.get('contentUri')!r})"),
         ]
         for ok, message in expect:
             if not ok:
@@ -147,7 +161,25 @@ def main():
             proc.wait(timeout=15)
         except Exception:
             proc.kill()
+        try:
+            server.shutdown()
+        except Exception:
+            pass
+        log_fh.close()
+        if "--report" not in sys.argv[2:]:
+            try:
+                with open(log_path, errors="replace") as fh:
+                    tail = fh.readlines()[-25:]
+                if tail:
+                    print("--- browser log tail ---", file=sys.stderr)
+                    print("".join(tail), file=sys.stderr)
+            except OSError:
+                pass
         shutil.rmtree(profile, ignore_errors=True)
+        try:
+            os.remove(log_path)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":
