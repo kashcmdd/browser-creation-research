@@ -19,6 +19,11 @@ Rev 12 already said the sequence was retired).
   see the accepted risks in `docs/05-decision.md`.
 - de-Mozilla prefs (remote settings, Safe Browsing, OCSP, CRLite, region,
   telemetry server, Merino, Push, OpenH264, discovery).
+- **Identity (placeholder "Canon"):** vendor, app ID, basename, remoting name
+  (moq.configure) and display name (branding/unofficial/configure.sh) — so it
+  does not collide with real Firefox profiles/remoting. Icons still Firefox's.
+- Mozilla AI off (browser.ml.*, smartwindow endpoint/actions, smart tab
+  groups) and updater off (app.update.*) until we run our own channel.
 
 ## Reproduce
 
