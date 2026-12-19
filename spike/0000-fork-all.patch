@@ -527,7 +527,7 @@ index f42e11ddad..ef7fa2b0b2 100644
 +MOZ_APP_DISPLAYNAME=Canon
  MOZ_MACBUNDLE_ID=nightlyunofficial
 diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
-index f22dd0a51c..70d342b9a1 100644
+index f22dd0a51c..e9b8d9b2fc 100644
 --- a/browser/branding/unofficial/pref/firefox-branding.js
 +++ b/browser/branding/unofficial/pref/firefox-branding.js
 @@ -30,3 +30,141 @@ pref("app.update.badgeWaitTime", 0);
@@ -591,7 +591,7 @@ index f22dd0a51c..70d342b9a1 100644
 +pref("browser.region.update.enabled", false);
 +
 +// DNS over HTTPS: TRR only, no plaintext fallback.
-+pref("network.trr.mode", 3);
++pref("network.trr.mode", 2); // TRR first, system DNS fallback only if DoH fails
 +pref("network.trr.uri", "https://dns.mullvad.net/dns-query");
 +pref("network.trr.custom_uri", "https://dns.mullvad.net/dns-query");
 +pref("network.trr.confirmationNS", "skip");

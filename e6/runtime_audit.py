@@ -116,7 +116,7 @@ def main():
             (state.get("verticalTabs") is True, "sidebar.verticalTabs is not true"),
             (state.get("rfp") is True, "privacy.resistFingerprinting is not true"),
             (state.get("letterboxing") is True, "letterboxing is not true"),
-            (state.get("trrMode") == 3, "network.trr.mode is not 3"),
+            (state.get("trrMode") == 2, "network.trr.mode is not 2 (TRR first, fallback)"),
             ("dns.mullvad.net" in str(state.get("trrUri")), "DoH uri is not Mullvad"),
             (state.get("mlChat") is False, "browser.ml.chat.enabled is not false"),
             (state.get("smartwindow") is False, "browser.smartwindow.enabled is not false"),
