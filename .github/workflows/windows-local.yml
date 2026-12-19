@@ -41,23 +41,35 @@ jobs:
             throw "MozillaBuild install failed"
           }
 
-      - name: Sync source to the pinned base
+      - name: Sync source to the pinned base (LF checkout)
         run: |
           if not exist C:\build\firefox\.git (
-            git clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox
+            git -c core.autocrlf=false clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox || exit /b 1
           )
-          cd /d C:\build\firefox
-          git fetch --depth 1 origin %BASE%
-          git checkout -f %BASE%
-          git reset --hard %BASE%
-          git clean -fdq
+          git -C C:\build\firefox config core.autocrlf false || exit /b 1
+          git -C C:\build\firefox fetch --depth 1 origin %BASE% || exit /b 1
+          git -C C:\build\firefox checkout -f %BASE% || exit /b 1
+          git -C C:\build\firefox reset --hard %BASE% || exit /b 1
+          git -C C:\build\firefox clean -fdq || exit /b 1
           mkdir C:\build 2>nul
-          copy /Y "%GITHUB_WORKSPACE%\e6\mozconfig.windows" C:\build\mozconfig.windows
+          copy /Y "%GITHUB_WORKSPACE%\e6\mozconfig.windows" C:\build\mozconfig.windows || exit /b 1
+
+      - name: Normalize fork patch to LF
+        shell: powershell
+        run: |
+          $src = "$env:GITHUB_WORKSPACE\spike\0000-fork-all.patch"
+          $dst = "$env:RUNNER_TEMP\0000-fork-all.patch"
+          $text = [System.IO.File]::ReadAllText($src).Replace("`r`n", "`n")
+          [System.IO.File]::WriteAllText($dst, $text, (New-Object System.Text.UTF8Encoding($false)))
+          if ((Get-Content -Raw $dst) -match "`r") { throw "patch still has CR" }
+          Write-Host "normalized patch bytes: $((Get-Item $dst).Length)"
 
       - name: Apply fork patch
         run: |
-          cd /d C:\build\firefox
-          git apply "%GITHUB_WORKSPACE%\spike\0000-fork-all.patch"
+          git -C C:\build\firefox apply --verbose "%RUNNER_TEMP%\0000-fork-all.patch" || exit /b 1
+          git -C C:\build\firefox status --porcelain > "%TEMP%\fork-status.txt"
+          findstr /C:"commandPalette.mjs" "%TEMP%\fork-status.txt" >nul || exit /b 1
+          findstr /C:"firefox.js" "%TEMP%\fork-status.txt" >nul || exit /b 1
 
       - name: Build (incremental)
         run: |
@@ -66,11 +78,21 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
           cd /d C:\build\firefox
           set MOZCONFIG=C:\build\mozconfig.windows
-          python mach build
+          python mach build || exit /b 1
+
+      - name: Verify fork is in the build
+        shell: powershell
+        run: |
+          $bin = "C:\build\obj\dist\bin"
+          $prefs = Get-Content "$bin\browser\defaults\preferences\firefox.js" -Raw
+          if ($prefs -notmatch 'dns\.mullvad\.net') { throw "privacy baseline missing from built prefs" }
+          if ($prefs -notmatch 'sidebar\.verticalTabs", true') { throw "fork defaults missing from built prefs" }
+          if (-not (Test-Path "$bin\browser\chrome\browser\content\browser\commandPalette.mjs")) { throw "command palette missing from build" }
+          Write-Host "fork markers present in dist/bin"
 
       - name: Publish to C:\build\out
         run: |
           if exist C:\build\out rmdir /S /Q C:\build\out
           mkdir C:\build\out
-          xcopy /E /I /Y C:\build\obj\dist\bin C:\build\out\bin >nul
-          dir C:\build\out\bin\firefox.exe
+          xcopy /E /I /Y C:\build\obj\dist\bin C:\build\out\bin >nul || exit /b 1
+          dir C:\build\out\bin\firefox.exe || exit /b 1

@@ -32,7 +32,8 @@ echo "need roughly 60 GB free on C: for source + obj"
 step "source"
 if [ ! -d "$SRC/.git" ]; then
   start=$(date +%s)
-  git clone --depth 1 https://github.com/mozilla-firefox/firefox "$SRC"
+  git -c core.autocrlf=false clone --depth 1 https://github.com/mozilla-firefox/firefox "$SRC"
+  git -C "$SRC" config core.autocrlf false
   git -C "$SRC" fetch --depth 1 origin "$BASE"
   git -C "$SRC" checkout -f "$BASE"
   echo "clone_seconds=$(( $(date +%s) - start ))"
@@ -47,13 +48,16 @@ fi
 
 step "apply fork patch"
 cd "$SRC"
-if git apply --check "$PATCH" 2>/dev/null; then
-  git apply "$PATCH"
+# Normalize CRLF from Windows editors/checkouts; applies cleanly only as LF.
+LF_PATCH="$(mktemp)"
+tr -d '\r' < "$PATCH" > "$LF_PATCH"
+if git apply --check "$LF_PATCH" 2>/dev/null; then
+  git apply "$LF_PATCH"
   echo "patch applied"
-elif git apply --reverse --check "$PATCH" 2>/dev/null; then
+elif git apply --reverse --check "$LF_PATCH" 2>/dev/null; then
   echo "patch already applied"
 else
-  fail "patch does not apply; the mirror moved. Regenerate 0000-fork-all.patch on Linux"
+  fail "patch does not apply at BASE=$BASE. Regenerate 0000-fork-all.patch on Linux"
 fi
 
 step "mozconfig"
@@ -71,7 +75,14 @@ start=$(date +%s)
 echo "build_seconds=$(( $(date +%s) - start ))"
 du -sh "$OBJ" 2>/dev/null || true
 
+step "verify fork is in the output"
+BUILT_PREFS="$OBJ/dist/bin/browser/defaults/preferences/firefox.js"
+grep -q 'dns\.mullvad\.net' "$BUILT_PREFS" || fail "privacy baseline missing from built prefs (patch not in)"
+grep -q 'sidebar\.verticalTabs", true' "$BUILT_PREFS" || fail "fork defaults missing from built prefs (patch not in)"
+[ -f "$OBJ/dist/bin/browser/chrome/browser/content/browser/commandPalette.mjs" ] || fail "command palette missing from build (patch not in)"
+echo "fork markers present in dist/bin"
+
 step "run"
 echo "launching. Verify: window opens, vertical tabs are on by default,"
-echo "Ctrl+K opens the command palette, Ctrl+Shift+K toggles it shut."
+echo "Ctrl+K opens the command palette."
 ./mach run

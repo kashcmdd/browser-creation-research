@@ -62,18 +62,34 @@ jobs:
           }
           Get-ChildItem C:\mozilla-build | Select-Object -First 6 Name
 
-      - name: Clone Firefox at the pinned base
+      - name: Clone Firefox at the pinned base (LF checkout)
         run: |
-          git clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox
-          cd /d C:\build\firefox
-          git fetch --depth 1 origin %BASE%
-          git checkout %BASE%
-          git log -1 --oneline
+          git -c core.autocrlf=false clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox || exit /b 1
+          git -C C:\build\firefox config core.autocrlf false || exit /b 1
+          git -C C:\build\firefox fetch --depth 1 origin %BASE% || exit /b 1
+          git -C C:\build\firefox checkout %BASE% || exit /b 1
+          git -C C:\build\firefox log -1 --oneline || exit /b 1
+
+      - name: Normalize fork patch to LF
+        shell: powershell
+        run: |
+          # actions/checkout on Windows gives the patch CRLF; applying a CRLF
+          # patch to LF sources fails. Strip CRs before git apply.
+          $src = "$env:GITHUB_WORKSPACE\spike\0000-fork-all.patch"
+          $dst = "$env:RUNNER_TEMP\0000-fork-all.patch"
+          $text = [System.IO.File]::ReadAllText($src).Replace("`r`n", "`n")
+          [System.IO.File]::WriteAllText($dst, $text, (New-Object System.Text.UTF8Encoding($false)))
+          if ((Get-Content -Raw $dst) -match "`r") { throw "patch still has CR" }
+          Write-Host "normalized patch bytes: $((Get-Item $dst).Length)"
 
       - name: Apply fork patch
         run: |
-          git -C C:\build\firefox apply "%GITHUB_WORKSPACE%\spike\0000-fork-all.patch"
-          git -C C:\build\firefox status --short
+          git -C C:\build\firefox apply --verbose "%RUNNER_TEMP%\0000-fork-all.patch" || exit /b 1
+          git -C C:\build\firefox status --porcelain > "%TEMP%\fork-status.txt"
+          type "%TEMP%\fork-status.txt"
+          findstr /C:"commandPalette.mjs" "%TEMP%\fork-status.txt" >nul || exit /b 1
+          findstr /C:"browser.xhtml" "%TEMP%\fork-status.txt" >nul || exit /b 1
+          findstr /C:"firefox.js" "%TEMP%\fork-status.txt" >nul || exit /b 1
 
       - name: Write mozconfig
         run: |
@@ -88,7 +104,7 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
           cd /d C:\build\firefox
           set MOZCONFIG=C:\build\mozconfig.windows
-          python mach --no-interactive bootstrap --application-choice=browser
+          python mach --no-interactive bootstrap --application-choice=browser || exit /b 1
 
       - name: Build
         shell: cmd
@@ -98,13 +114,27 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
           cd /d C:\build\firefox
           set MOZCONFIG=C:\build\mozconfig.windows
-          python mach build
+          python mach build || exit /b 1
+
+      - name: Verify fork is in the build
+        shell: powershell
+        run: |
+          # A green build is not proof the fork is in the output. Assert markers
+          # that only exist when 0000-fork-all applied.
+          $bin = "C:\build\obj\dist\bin"
+          $prefsPath = "$bin\browser\defaults\preferences\firefox.js"
+          if (-not (Test-Path $prefsPath)) { throw "built prefs missing" }
+          $prefs = Get-Content $prefsPath -Raw
+          if ($prefs -notmatch 'dns\.mullvad\.net') { throw "privacy baseline missing from built prefs" }
+          if ($prefs -notmatch 'sidebar\.verticalTabs", true') { throw "fork defaults missing from built prefs" }
+          if (-not (Test-Path "$bin\browser\chrome\browser\content\browser\commandPalette.mjs")) { throw "command palette missing from build" }
+          Write-Host "fork markers present in dist/bin"
 
       - name: Smoke test
         shell: cmd
         run: |
           dir C:\build\obj\dist\bin\firefox.exe
-          C:\build\obj\dist\bin\firefox.exe --version
+          C:\build\obj\dist\bin\firefox.exe --version || exit /b 1
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

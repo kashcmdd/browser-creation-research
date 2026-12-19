@@ -167,6 +167,41 @@ rather than vibes. E8 is a feasibility check on the part most likely to be
 deferred and then become urgent — it only needs to prove the plumbing, not
 ship an assistant.
 
+### E6 correction (2026-12-19) — the 2026-12-18 release-base artifact was **stock Firefox**
+
+Claude's static audit of the zip found no fork markers: zero hits for
+`dns.mullvad.net`, `sidebar.verticalTabs", true`, `commandPalette.mjs`. The run
+was green but the output was upstream Firefox.
+
+Cause chain, from the run log:
+
+1. Windows `git clone` checked out files with **CRLF** (`core.autocrlf`) and
+   `actions/checkout` gave the runner a **CRLF patch file**.
+2. `git apply` failed on every file (`patch does not apply`).
+3. The step still passed because its last command was `git status --short`
+   (exit 0) — cmd steps do not fail on intermediate errors.
+4. The build compiled stock source; `firefox.exe --version` passes on any
+   Firefox.
+
+Fixed in both Windows workflows and `e6/setup.sh`:
+
+- clone with `-c core.autocrlf=false`, patch normalised to LF before apply;
+- fail-fast (`|| exit /b 1`) on every command;
+- post-apply assertion that the status lists `commandPalette.mjs` and
+  `firefox.js`;
+- **post-build sentinel** asserting built prefs contain the privacy baseline
+  and fork defaults and `commandPalette.mjs` exists in `dist/bin`.
+
+The 2026-12-13 trunk-base artifact had the same question around it; treat any
+Windows binary not produced by a run with these checks as unverified.
+
+Also from the same audit, still open: the artifact identifies as Mozilla
+Nightly (application.ini vendor/name/ID/remoting name); binaries are unsigned
+and `maintenanceservice.exe` should not be installed; artifact builds ship
+Mozilla's prebuilt crashreporter/updater/pingsender components and onnxruntime
++ mozilla AI defaults (browser.ml.*, smartwindow, mlpa endpoint); bundled
+Remote Settings snapshots freeze revocation data at build date.
+
 ### E6 results (2026-12-13) — the Windows gate is open
 
 Built on a `windows-latest` runner, not locally:
@@ -413,3 +448,4 @@ Append-only. Decisions change by adding an entry, not by rewriting history.
 | 2026-12-18 | Rev 15: pref cleanup in 0000 (DNT, XOriginPolicy, dup region), palette `event.code` + focus restore, markdown rendering, model-list timeout, dead CI step removed | Review follow-up |
 | 2026-12-18 | Rev 16: base moved from trunk `a032356c11` to **`release` branch `240969af59`**; 0000 applies cleanly to it (verified on the six touched files from raw.githubusercontent). CI + e6 pinned to it | Review finding #5 |
 | 2026-12-18 | Rev 17: Windows build at **release base `240969af59`** green (23m52s, 386 MB, smoke test ran); Taildropped to owner's PC + release `win-build-2026-12-18` | Release-base verification |
+| 2026-12-19 | Rev 18: **false green exposed** — 2026-12-18 release-base artifact was stock Firefox (CRLF made `git apply` fail; cmd step passed on last command). Fixed: LF clone/patch, fail-fast, post-apply and post-build sentinels in both Windows workflows + setup.sh. Branding/unsigned/AI-defaults noted open | Claude static audit of zip + CI log |
