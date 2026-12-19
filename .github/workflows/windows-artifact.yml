@@ -89,7 +89,7 @@ jobs:
           type "%TEMP%\fork-status.txt"
           findstr /C:"commandPalette.mjs" "%TEMP%\fork-status.txt" >nul || exit /b 1
           findstr /C:"browser.xhtml" "%TEMP%\fork-status.txt" >nul || exit /b 1
-          findstr /C:"firefox.js" "%TEMP%\fork-status.txt" >nul || exit /b 1
+          findstr /C:"firefox-branding.js" "%TEMP%\fork-status.txt" >nul || exit /b 1
 
       - name: Write mozconfig
         run: |

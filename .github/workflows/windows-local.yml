@@ -69,7 +69,7 @@ jobs:
           git -C C:\build\firefox apply --verbose "%RUNNER_TEMP%\0000-fork-all.patch" || exit /b 1
           git -C C:\build\firefox status --porcelain > "%TEMP%\fork-status.txt"
           findstr /C:"commandPalette.mjs" "%TEMP%\fork-status.txt" >nul || exit /b 1
-          findstr /C:"firefox.js" "%TEMP%\fork-status.txt" >nul || exit /b 1
+          findstr /C:"firefox-branding.js" "%TEMP%\fork-status.txt" >nul || exit /b 1
 
       - name: Build (incremental)
         run: |
