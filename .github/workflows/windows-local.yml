@@ -92,6 +92,13 @@ jobs:
           if (-not (Test-Path "$bin\browser\chrome\browser\content\browser\commandPalette.mjs")) { throw "command palette missing from build" }
           Write-Host "fork markers present in dist/bin"
 
+      - name: Runtime audit (Marionette, headless)
+        shell: cmd
+        timeout-minutes: 10
+        run: |
+          python -m pip install --quiet marionette-driver || exit /b 1
+          python "%GITHUB_WORKSPACE%\e6\runtime_audit.py" C:\build\obj\dist\bin\firefox.exe || exit /b 1
+
       - name: Publish to C:\build\out
         run: |
           if exist C:\build\out rmdir /S /Q C:\build\out
