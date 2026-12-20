@@ -32,6 +32,9 @@ PAGE = b"<!doctype html><title>audit-ok</title><p>audit body</p>"
 PREVENT_PAGE = b"""<!doctype html><title>before</title>
 <body tabindex="0" style="height:100vh">prevent test</body>
 <script>
+window.addEventListener("load", () => {
+  try { window.focus(); document.body.focus(); } catch (e) {}
+});
 window.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
@@ -325,9 +328,6 @@ def main():
                 if t == "before":
                     break
                 time.sleep(0.1)
-            client.set_context("content")
-            client.execute_script("try { window.focus(); document.body && document.body.focus && document.body.focus(); } catch (e) {}")
-            client.set_context("chrome")
             client.execute_script("try { gBrowser.selectedBrowser.focus(); } catch (e) {}")
             status = client.execute_script(SYNTH_ACCEL_K_SCRIPT)
             time.sleep(0.4)
