@@ -127,6 +127,37 @@ Same shape, different toolchain. Do this on the Windows box, not in `nitro`
 
 Cross-compiling Linux → Windows is not supported for either engine; don't try.
 
+## 7.1 Automated checks (Linux local + Windows CI)
+
+Every Windows artifact build (`windows-artifact.yml`) runs these after `mach
+build`, in order, and fails on the first problem:
+
+| Step | Script | What it proves |
+|---|---|---|
+| Pref-name linter | `e6/pref_lint.py` | Every `pref("name")` in the fork's `firefox-branding.js` is consumed elsewhere in the dist; catches dead/no-op pref names |
+| Fork markers | inline PowerShell | Branding prefs, palette files, canon CSS, and `application.ini` Canon vendor/ID are in the output |
+| Built-in Assistant | `e6/install_builtin_addon.py` | Stages `extension/` under `builtin-addons/assistant/` and lists it in `built_in_addons.json`; no AMO signature required |
+| Distribution policies | copy `e6/policies.json` | Telemetry/studies/update off, strict ETP locked, configured prefs defaulted |
+| Runtime audit | `e6/runtime_audit.py` | Live Marionette assertions: prefs, strict ETP, policy ACTIVE, tracking probe blocked (events 32768), palette key/cmd placement, Assistant built-in active, blanked URLs, appinfo/profile/version logged |
+| Idle egress audit | `e6/idle_egress.py` | 35s idle fresh profile through a loopback logging proxy: capture probe works, no unsolicited connections except DoH |
+| Build manifest | `e6/build_manifest.py` | Writes `BUILD-INFO.json` (base SHA, repo commit, app identity, builtins, config hashes, per-file sha256 inventory) into `dist/bin` |
+
+Local equivalents (run against the Linux artifact build, with
+`AUDIT_SANDBOX_OFF=1` on nitro because AppArmor blocks the content sandbox):
+
+```bash
+python3 e6/pref_lint.py /srv/build/obj-id/dist/bin /srv/build/idw/browser/branding/unofficial/pref/firefox-branding.js
+python3 e6/install_builtin_addon.py /srv/build/obj-id/dist/bin extension
+python3 e6/runtime_audit.py /srv/build/obj-id/dist/bin/firefox
+python3 e6/idle_egress.py /srv/build/obj-id/dist/bin/firefox
+python3 e6/build_manifest.py /srv/build/obj-id/dist/bin --base 240969af5975604545e2a230c17bcb3868808f45 --repo-commit local
+```
+
+**Base pinning:** `mozilla-firefox/firefox` has no release tags, only moving
+relbranch heads (`release`, ESR branches). BASE is therefore the exact
+`refs/heads/release` SHA, and `upstream-watch.yml` runs weekly to open an issue
+when the head moves past it.
+
 ## 8. Results log
 
 Append one entry per run. Never overwrite a previous entry.

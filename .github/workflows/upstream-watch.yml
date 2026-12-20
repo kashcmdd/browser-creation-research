@@ -1,0 +1,42 @@
+name: upstream-watch
+
+# Weekly check: the fork patch is pinned to an exact upstream release-branch
+# commit. mozilla-firefox/firefox has no release tags (only moving relbranch
+# heads), so when refs/heads/release moves past BASE, open/update an issue to
+# rebase the fork and bump BASE together with the patch.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  BASE: 240969af5975604545e2a230c17bcb3868808f45
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare upstream release branch to pinned BASE
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          upstream=$(gh api repos/mozilla-firefox/firefox/branches/release --jq .commit.sha)
+          date=$(gh api repos/mozilla-firefox/firefox/branches/release --jq .commit.commit.author.date)
+          echo "pinned=$BASE upstream=$upstream upstream_date=$date"
+          if [ "$upstream" = "$BASE" ]; then
+            echo "up to date"
+            exit 0
+          fi
+          title="Upstream release branch moved: rebase fork"
+          body=$(printf 'Pinned BASE: `%s`\nUpstream release head: `%s` (%s)\n\nSteps:\n1. Rebase `fork/all` onto the new release head, resolve conflicts.\n2. Run `spike/regen.sh /srv/build/firefox`.\n3. Bump `BASE` in `.github/workflows/windows-artifact.yml`, `.github/workflows/windows-local.yml`, `e6/setup.sh`, and this workflow.\n4. Re-run Windows artifact CI and update the release artifact.' "$BASE" "$upstream" "$date")
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

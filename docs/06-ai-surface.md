@@ -51,6 +51,19 @@ surface, the homepage and both tab modes can be built without touching engine
 code**, which means they survive a monthly rebase almost for free. That is a
 strong argument for the recommended foundation, not a coincidence.
 
+### Packaging as a built-in add-on
+
+The Assistant is shipped as a **built-in add-on**, not a temporary WebExtension:
+`e6/install_builtin_addon.py` copies `extension/` into
+`dist/bin/browser/chrome/browser/builtin-addons/assistant/` and registers its id
+(`assistant@browser-creation-research.local`) in the generated
+`built_in_addons.json` beside Firefox's own built-ins (formautofill, webcompat,
+newtab, …). Firefox loads it from `resource://builtin-addons/assistant/` on a
+fresh profile with no AMO signing, so it survives release builds and restarts.
+The runtime audit checks `AddonManager.getAddonByID(...)` reports
+`active: true, builtin: true`. It stays **off by default** until a provider is
+configured, and private windows are refused.
+
 ## 4. Providers and keys
 
 **One adapter, many providers.** A provider is a row of configuration, not a

@@ -113,12 +113,23 @@ jobs:
           copy /Y "%GITHUB_WORKSPACE%\e6\policies.json" C:\build\obj\dist\bin\distribution\policies.json || exit /b 1
           type C:\build\obj\dist\bin\distribution\policies.json
 
+      - name: Write build manifest (provenance/SBOM)
+        shell: cmd
+        run: |
+          python "%GITHUB_WORKSPACE%\e6\build_manifest.py" C:\build\obj\dist\bin --base %BASE% --repo-commit %GITHUB_SHA% || exit /b 1
+
       - name: Runtime audit (Marionette, headless)
         shell: cmd
         timeout-minutes: 10
         run: |
           python -m pip install --quiet marionette-driver || exit /b 1
           python "%GITHUB_WORKSPACE%\e6\runtime_audit.py" C:\build\obj\dist\bin\firefox.exe || exit /b 1
+
+      - name: Idle egress audit (traffic capture)
+        shell: cmd
+        timeout-minutes: 5
+        run: |
+          python "%GITHUB_WORKSPACE%\e6\idle_egress.py" C:\build\obj\dist\bin\firefox.exe --idle 35 || exit /b 1
 
       - name: Publish to C:\build\out
         run: |

@@ -47,6 +47,15 @@ wall clock, mostly downloads.
   `about:addons`, the blocker A/B behaves as on Linux (listed host errors,
   control loads), and Ctrl+K is unaffected by it.
 
+## Automated checks in CI
+
+The Windows workflow also runs the pref-name linter, the built-in Assistant
+installer, the distribution policy copy, the Marionette runtime audit, the
+idle-egress proxy capture (`idle_egress.py`, 35s fresh profile, DoH-only
+allowlist) and writes `BUILD-INFO.json` (provenance + per-file sha256 SBOM)
+into `dist/bin`. See `docs/07-build-runbook.md` §7.1 for the exact commands to
+run locally.
+
 ## Known differences from Linux
 
 - `MOZ_OBJDIR` uses Windows paths (`C:/build/obj`), not MSYS paths.

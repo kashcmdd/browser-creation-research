@@ -27,7 +27,13 @@ from marionette_driver.marionette import Marionette
 APP_ID = "{7c9c2f6e-3d0a-4a1e-9e6f-2b7f5d4a1c11}"
 PORT = int(os.environ.get("MARIONETTE_PORT", "2828"))
 
-PAGE = b"<!doctype html><title>audit-ok</title><p>audit body</p>"
+PAGE = (
+    b"<!doctype html><title>audit-ok</title><p>audit body</p>"
+    # Known tracker beacons: if tracking lists are missing/empty these would
+    # not be recorded as blocked in content blocking events.
+    b"<img hidden src=\"https://www.google-analytics.com/collect?v=1&tid=UA-0-1\">"
+    b"<img hidden src=\"https://analytics.twitter.com/i/adsct?txn_id=canon-audit\">"
+)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -76,6 +82,7 @@ CHROME_STATE = """
     tabCount: window.gBrowser ? window.gBrowser.tabs.length : -1,
     contentTitle: br ? br.contentTitle : "",
     contentUri: br && br.currentURI ? br.currentURI.spec : "",
+    contentBlockingEvents: (() => { try { return br.getContentBlockingEvents(); } catch (e) { return -1; } })(),
     version: Services.appinfo.version,
     profileDir: (() => { try { return Services.dirsvc.get("ProfD", Components.interfaces.nsIFile).path; } catch (e) { return ""; } })(),
     defaultProfileRoot: (() => { try { return Services.dirsvc.get("DefProfRt", Components.interfaces.nsIFile).path; } catch (e) { return ""; } })(),
@@ -162,7 +169,7 @@ def main():
                 state = client.execute_script("const BLANK_PREF_NAMES = " + json.dumps(BLANK_PREF_NAMES) + ";\n" + CHROME_STATE)
             except Exception as error:
                 state = {"scriptError": str(error)}
-            if state.get("contentTitle") == "audit-ok":
+            if state.get("contentTitle") == "audit-ok" and state.get("contentBlockingEvents", 0) != 0:
                 break
             time.sleep(1)
 
@@ -210,6 +217,7 @@ def main():
             (state.get("tabCount", 0) >= 1, "no tab in the live window"),
             (state.get("tpCategory") == "strict", f"contentblocking category is {state.get('tpCategory')!r} not strict"),
             (state.get("tpEnabled") is True, "privacy.trackingprotection.enabled is not true"),
+            (state.get("contentBlockingEvents", 0) != 0, "tracking protection blocked no probe tracker (events 0, lists empty?)"),
             (state.get("policyActive") is True, "enterprise policies are not active"),
             (state.get("searchKeyPresent") is False, "conflicting key_search (accel+K) still present"),
             (state.get("paletteKeyParent") == "mainKeyset", "palette key not in mainKeyset"),
