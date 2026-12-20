@@ -1,0 +1,12 @@
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index 27ab73d795..aa9201bd76 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -139,7 +139,6 @@ pref("browser.tabs.groups.smart.enabled", false);
+ // No Mozilla update channel yet: do not check or auto-apply.
+ pref("app.update.auto", false);
+ pref("app.update.enabled", false);
+-pref("app.update.url", "");
+ pref("app.update.url.manual", "");
+ 
+ // ---- P1 endpoint overrides + stricter defaults ----

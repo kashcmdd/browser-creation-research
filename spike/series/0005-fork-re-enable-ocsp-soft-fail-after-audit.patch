@@ -1,0 +1,14 @@
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index 2eaaa4bfa8..70d342b9a1 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -106,7 +106,8 @@ pref("browser.safebrowsing.phishing.enabled", false);
+ pref("browser.safebrowsing.downloads.enabled", false);
+ pref("security.remote_settings.crlite_filters.enabled", false);
+ pref("security.remote_settings.intermediates.enabled", false);
+-pref("security.OCSP.enabled", 0);
++// OCSP re-enabled (soft-fail): revocation checking back on; see risk table.
++pref("security.OCSP.enabled", 1);
+ pref("extensions.getAddons.cache.enabled", false);
+ pref("extensions.systemAddon.update.enabled", false);
+ pref("browser.search.update", false);

@@ -1,0 +1,13 @@
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index aa9201bd76..da88c0eebe 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -77,6 +77,8 @@ pref("browser.urlbar.suggest.searches", false);
+ pref("browser.region.update.enabled", false);
+ 
+ // DNS over HTTPS: TRR only, no plaintext fallback.
++pref("app.update.checkInstallTime", false); // no old-build startup update check
++pref("media.gmp-manager.updateEnabled", false); // no GMP/OpenH264/Widevine CDM update pings
+ pref("network.trr.mode", 2); // TRR first, system DNS fallback only if DoH fails
+ pref("network.trr.uri", "https://dns.mullvad.net/dns-query");
+ pref("network.trr.custom_uri", "https://dns.mullvad.net/dns-query");

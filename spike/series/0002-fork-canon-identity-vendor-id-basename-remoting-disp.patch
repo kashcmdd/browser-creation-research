@@ -1,0 +1,55 @@
+diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
+index fda62b697f..37a171df20 100644
+--- a/browser/app/profile/firefox.js
++++ b/browser/app/profile/firefox.js
+@@ -4163,3 +4163,21 @@ pref("browser.places.speculativeConnect.enabled", false);
+ pref("network.http.speculative-parallel-limit", 0);
+ pref("network.prefetch-next", false);
+ pref("network.dns.disablePrefetch", true);
++
++// ---- fork identity / Mozilla AI + updater off ----
++// The browser identifies as Canon (vendor, app ID, basename, remoting name in
++// moz.configure/branding). No Mozilla AI surfaces; the assistant is ours.
++pref("browser.ml.chat.enabled", false);
++pref("browser.ml.chat.page", false);
++pref("browser.ml.chat.menu", false);
++pref("browser.ml.linkPreview.enabled", false);
++pref("browser.smartwindow.enabled", false);
++pref("browser.smartwindow.pageMetadata.enabled", false);
++pref("browser.smartwindow.actionsToolbar.enabled", false);
++pref("browser.smartwindow.endpoint", "");
++pref("browser.tabs.groups.smart.enabled", false);
++// No Mozilla update channel yet: do not check or auto-apply.
++pref("app.update.auto", false);
++pref("app.update.enabled", false);
++pref("app.update.url", "");
++pref("app.update.url.manual", "");
+diff --git a/browser/branding/unofficial/configure.sh b/browser/branding/unofficial/configure.sh
+index f42e11ddad..ef7fa2b0b2 100644
+--- a/browser/branding/unofficial/configure.sh
++++ b/browser/branding/unofficial/configure.sh
+@@ -2,5 +2,5 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-MOZ_APP_DISPLAYNAME=Nightly
++MOZ_APP_DISPLAYNAME=Canon
+ MOZ_MACBUNDLE_ID=nightlyunofficial
+diff --git a/browser/moz.configure b/browser/moz.configure
+index 232e0fad11..442613b0c9 100644
+--- a/browser/moz.configure
++++ b/browser/moz.configure
+@@ -10,8 +10,11 @@ imply_option("MOZ_BLOCK_PROFILE_DOWNGRADE", True)
+ imply_option("MOZ_PROFILE_MIGRATOR", True)
+ 
+ 
+-imply_option("MOZ_APP_VENDOR", "Mozilla")
+-imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
++# Fork identity: placeholder brand until a product name is chosen.
++imply_option("MOZ_APP_VENDOR", "Canon")
++imply_option("MOZ_APP_ID", "{7c9c2f6e-3d0a-4a1e-9e6f-2b7f5d4a1c11}")
++imply_option("MOZ_APP_BASENAME", "Canon")
++imply_option("MOZ_APP_REMOTINGNAME", "canon")
+ # Include the DevTools client, not just the server (which is the default)
+ imply_option("MOZ_DEVTOOLS", "all")
+ imply_option("BROWSER_CHROME_URL", "chrome://browser/content/browser.xhtml")

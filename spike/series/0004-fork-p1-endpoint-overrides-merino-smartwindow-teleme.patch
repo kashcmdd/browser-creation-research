@@ -1,0 +1,20 @@
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index e793b8058c..2eaaa4bfa8 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -155,3 +155,15 @@ pref("app.update.auto", false);
+ pref("app.update.enabled", false);
+ pref("app.update.url", "");
+ pref("app.update.url.manual", "");
++
++// ---- P1 endpoint overrides + stricter defaults ----
++pref("browser.urlbar.merino.endpointURL", "");
++pref("browser.newtabpage.activity-stream.discoverystream.merino-provider.endpoint", "");
++pref("browser.smartwindow.searchQuery.endpointURL", "");
++pref("toolkit.telemetry.archive.enabled", false);
++pref("toolkit.telemetry.shutdownPingSender.enabled", false);
++pref("toolkit.telemetry.firstShutdownPing.enabled", false);
++pref("toolkit.telemetry.newProfilePing.enabled", false);
++pref("toolkit.telemetry.bhrPing.enabled", false);
++pref("browser.ipProtection.enabled", false);
++pref("dom.security.https_only_mode", true);
