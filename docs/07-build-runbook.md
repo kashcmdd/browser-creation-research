@@ -135,13 +135,14 @@ build`, in order, and fails on the first problem:
 | Step | Script | What it proves |
 |---|---|---|
 | Pref-name linter | `e6/pref_lint.py` | Every `pref("name")` in the fork's `firefox-branding.js` is consumed elsewhere in the dist; catches dead/no-op pref names |
+| URL-default linter | `e6/url_pref_lint.py` | Merges base `all.js` + built `firefox.js` + fork `firefox-branding.js`; fails on any shipped network URL default except 15 static help links, Mullvad DoH, and the offline Remote Settings dump URL |
 | Fork markers | inline PowerShell | Branding prefs, palette files, canon CSS, and `application.ini` Canon vendor/ID are in the output |
 | Built-in Assistant | `e6/install_builtin_addon.py` | Stages `extension/` under `builtin-addons/assistant/` and lists it in `built_in_addons.json`; no AMO signature required |
 | Distribution policies | copy `e6/policies.json` | Telemetry/studies/update off, strict ETP locked, configured prefs defaulted |
 | Runtime audit | `e6/runtime_audit.py` | Live Marionette assertions: prefs, strict ETP, policy ACTIVE, tracking probe blocked (events 32768), palette key/cmd placement, Assistant built-in active, blanked URLs, appinfo/profile/version logged |
 | Tracking-list dump | `e6/fetch_tracking_lists.py` | Fetches the version-matching `tracking-protection-lists` records + 36 attachments (~2.8 MB, hash/size verified) from Mozilla Remote Settings at build time into `browser/defaults/settings/main/`; `DisableRemoteSettingsAndAcceptSecurityConsequences` policy keeps network sync off while prod server URL lets local dumps load |
 | Runtime audit (cont.) | `e6/runtime_audit.py` | Waits for classifier tables, asserts `db.lookup(google-analytics.com)` matches `analytics-track-digest256`, then loads page |
-| Idle egress audit | `e6/idle_egress.py` | 35s idle fresh profile through a loopback logging proxy: capture probe works, no unsolicited connections except DoH |
+| Idle egress audit | `e6/idle_egress.py` | 5-minute (300s) idle fresh profile through a loopback logging proxy: capture probe works, no unsolicited connections except DoH |
 | Build manifest | `e6/build_manifest.py` | Writes `BUILD-INFO.json` (base SHA, repo commit, app identity, builtins, config hashes, per-file sha256 inventory) into `dist/bin` |
 
 Local equivalents (run against the Linux artifact build, with
@@ -149,6 +150,7 @@ Local equivalents (run against the Linux artifact build, with
 
 ```bash
 python3 e6/pref_lint.py /srv/build/obj-id/dist/bin /srv/build/idw/browser/branding/unofficial/pref/firefox-branding.js
+python3 e6/url_pref_lint.py /srv/build/obj-id/dist/bin /srv/build/idw/modules/libpref/init/all.js
 python3 e6/install_builtin_addon.py /srv/build/obj-id/dist/bin extension
 cp e6/policies.json /srv/build/obj-id/dist/bin/distribution/policies.json
 python3 e6/fetch_tracking_lists.py /srv/build/obj-id/dist/bin

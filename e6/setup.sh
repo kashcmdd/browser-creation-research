@@ -86,6 +86,7 @@ echo "fork markers present in dist/bin"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 python3 "$HERE/pref_lint.py" "$OBJ/dist/bin" "$SRC/browser/branding/unofficial/pref/firefox-branding.js" || fail "pref-name linter (dead pref in fork prefs)"
+python3 "$HERE/url_pref_lint.py" "$OBJ/dist/bin" "$SRC/modules/libpref/init/all.js" || fail "URL-pref linter (unapproved shipped URL default)"
 
 if [ -d "$HERE/../extension" ]; then
   python3 "$HERE/install_builtin_addon.py" "$OBJ/dist/bin" "$HERE/../extension" || fail "builtin addon install"

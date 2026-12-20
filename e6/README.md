@@ -49,13 +49,16 @@ wall clock, mostly downloads.
 
 ## Automated checks in CI
 
-The Windows workflow also runs the pref-name linter, the built-in Assistant
-installer, the distribution policy copy, the build-time tracking-protection
-list dump (`fetch_tracking_lists.py`, hashed attachments from Remote Settings),
-the Marionette runtime audit (classifier lookup + policy/pref checks), the
-idle-egress proxy capture (`idle_egress.py`, 35s fresh profile, DoH-only
-allowlist) and writes `BUILD-INFO.json` (provenance + per-file sha256 SBOM)
-into `dist/bin`. See `docs/07-build-runbook.md` §7.1 for the exact commands to
+The Windows workflow also runs the pref-name linter, the URL-default linter
+(state + fork prefs; only help links, Mullvad DoH, and the offline Remote
+Settings dump URL may remain), the built-in Assistant installer, the
+distribution policy copy, the build-time tracking-protection list dump
+(`fetch_tracking_lists.py`, hashed attachments from Remote Settings), the
+Marionette runtime audit (classifier lookup, synthetic Ctrl+K + page
+preventDefault, policy active/no unknown, blank prefs, built-in add-on and
+private-window permission), a 5-minute idle-egress proxy capture
+(`idle_egress.py`, DoH-only allowlist) and writes `BUILD-INFO.json` (provenance
++ per-file sha256 SBOM) into `dist/bin`. See `docs/07-build-runbook.md` §7.1 for the exact commands to
 run locally.
 
 ## Known differences from Linux

@@ -121,6 +121,11 @@ jobs:
         run: |
           python "%GITHUB_WORKSPACE%\e6\pref_lint.py" C:\build\obj\dist\bin C:\build\firefox\browser\branding\unofficial\pref\firefox-branding.js || exit /b 1
 
+      - name: URL-default linter
+        shell: cmd
+        run: |
+          python "%GITHUB_WORKSPACE%\e6\url_pref_lint.py" C:\build\obj\dist\bin C:\build\firefox\modules\libpref\init\all.js || exit /b 1
+
       - name: Verify fork is in the build
         shell: powershell
         run: |
@@ -174,7 +179,7 @@ jobs:
         shell: cmd
         timeout-minutes: 5
         run: |
-          python "%GITHUB_WORKSPACE%\e6\idle_egress.py" C:\build\obj\dist\bin\firefox.exe --idle 35 || exit /b 1
+          python "%GITHUB_WORKSPACE%\e6\idle_egress.py" C:\build\obj\dist\bin\firefox.exe --idle 300 || exit /b 1
 
       - name: Smoke test
         shell: cmd

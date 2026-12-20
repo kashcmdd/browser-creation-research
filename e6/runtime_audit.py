@@ -29,14 +29,26 @@ PORT = int(os.environ.get("MARIONETTE_PORT", "2828"))
 
 PAGE = b"<!doctype html><title>audit-ok</title><p>audit body</p>"
 
+PREVENT_PAGE = b"""<!doctype html><title>before</title>
+<body tabindex="0" style="height:100vh">prevent test</body>
+<script>
+window.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    document.title = "prevented";
+  }
+});
+</script>"""
+
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        body = PREVENT_PAGE if self.path.startswith("/prevent") else PAGE
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
-        self.send_header("Content-Length", str(len(PAGE)))
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(PAGE)
+        self.wfile.write(body)
 
     def log_message(self, *args):
         pass
@@ -84,6 +96,7 @@ CHROME_STATE = """
     tpCategory: (() => { try { return Services.prefs.getStringPref("browser.contentblocking.category"); } catch (e) { return "ERR"; } })(),
     policyStatus: (() => { try { return Services.policies.status; } catch (e) { return "ERR"; } })(),
     policyActive: (() => { try { return Services.policies.status === Components.interfaces.nsIEnterprisePolicies.ACTIVE; } catch (e) { try { return Services.policies.status === 1; } catch (e2) { return false; } } })(),
+    activePolicies: (() => { try { return Object.keys(Services.policies.getActivePolicies() || {}); } catch (e) { return ["ERR:" + e]; } })(),
     searchKeyPresent: !!document.getElementById("key_search"),
     paletteKeyParent: document.getElementById("key_commandPalette")?.parentElement?.id || "",
     paletteCmdParent: document.getElementById("cmd_commandPalette")?.parentElement?.id || "",
@@ -137,6 +150,30 @@ LOOKUP_SCRIPT = """
   );
   const tables = Services.prefs.getStringPref("urlclassifier.trackingTable");
   db.lookup(principal, tables, result => done({ match: String(result || ""), tables }));
+"""
+
+
+SYNTH_ACCEL_K_SCRIPT = """
+  const TIP = Cc["@mozilla.org/text-input-processor;1"].createInstance(
+    Ci.nsITextInputProcessor
+  );
+  try {
+    if (!TIP.beginInputTransactionForTests(window)) return "no-tip";
+    const mod = new KeyboardEvent("", { key: "Control" });
+    TIP.keydown(mod, TIP.KEY_NON_PRINTABLE_KEY | TIP.KEY_DONT_DISPATCH_MODIFIER_KEY_EVENT);
+    const ev = new KeyboardEvent("", {
+      key: "k",
+      code: "KeyK",
+      keyCode: KeyboardEvent.DOM_VK_K,
+      location: 0,
+    });
+    TIP.keydown(ev, TIP.KEY_FORCE_PRINTABLE_KEY);
+    TIP.keyup(ev, TIP.KEY_FORCE_PRINTABLE_KEY);
+    TIP.keyup(mod, TIP.KEY_NON_PRINTABLE_KEY | TIP.KEY_DONT_DISPATCH_MODIFIER_KEY_EVENT);
+    return "sent";
+  } catch (e) {
+    return "ERR:" + e;
+  }
 """
 
 
@@ -253,6 +290,62 @@ def main():
         except Exception as error:
             addon = {"error": str(error)}
         state["assistantAddon"] = addon
+        try:
+            private_allowed = client.execute_script("""
+              const p = WebExtensionPolicy.getByID("assistant@browser-creation-research.local");
+              return p ? !!p.privateBrowsingAllowed : null;
+            """)
+        except Exception as error:
+            private_allowed = f"error: {error}"
+        state["assistantPrivateAllowed"] = private_allowed
+
+        # Synthetic Ctrl+K: chrome shortcut opens the palette; a page calling
+        # preventDefault() on Ctrl+K keeps it closed.
+        synth_open = {"status": "not-run", "hidden": None, "activeIsInput": False}
+        try:
+            client.execute_script("try { window.gCommandPalette && window.gCommandPalette.close(); } catch (e) {}")
+            status = client.execute_script(SYNTH_ACCEL_K_SCRIPT)
+            time.sleep(0.4)
+            res = client.execute_script("""
+              const p = window.gCommandPalette;
+              return { hidden: p ? p.overlay.hidden : null, activeIsInput: p ? document.activeElement === p.input : false };
+            """)
+            synth_open = {"status": status, **res}
+        except Exception as error:
+            synth_open = {"status": f"error: {error}", "hidden": None, "activeIsInput": False}
+        state["synthCtrlKOpen"] = synth_open
+        try:
+            client.execute_script("try { window.gCommandPalette && window.gCommandPalette.close(); } catch (e) {}")
+            client.set_context("content")
+            client.navigate(page_url + "prevent")
+            client.set_context("chrome")
+            time.sleep(0.5)
+            client.execute_script("try { gBrowser.selectedBrowser.focus(); } catch (e) {}")
+            status = client.execute_script(SYNTH_ACCEL_K_SCRIPT)
+            time.sleep(0.4)
+            res = client.execute_script("""
+              const p = window.gCommandPalette;
+              const br = gBrowser.selectedBrowser;
+              return { hidden: p ? p.overlay.hidden : null, title: br ? br.contentTitle : "" };
+            """)
+            prevent = {"status": status, **res}
+        except Exception as error:
+            prevent = {"status": f"error: {error}", "hidden": None, "title": ""}
+            try:
+                client.set_context("chrome")
+            except Exception:
+                pass
+        state["preventCtrlK"] = prevent
+
+        try:
+            log_fh.flush()
+            with open(log_path, errors="replace") as fh:
+                log_text = fh.read()
+            state["policyUnknownLogged"] = ("Unknown policy" in log_text) or (
+                "Unable to set preference" in log_text
+            )
+        except OSError:
+            state["policyUnknownLogged"] = True
 
         print(json.dumps(state, indent=2, sort_keys=True))
 
@@ -284,12 +377,27 @@ def main():
             (bool(str(state.get("classifierLookup", {}).get("match", ""))),
              f"tracking classifier returned no match for google-analytics.com (lookup={state.get('classifierLookup')!r})"),
             (state.get("policyActive") is True, "enterprise policies are not active"),
+            (set(["DisableTelemetry", "DisableFirefoxStudies", "DisableAppUpdate", "DisableDefaultBrowserAgent",
+                  "DontCheckDefaultBrowser", "OverrideFirstRunPage", "NoDefaultBookmarks", "Preferences",
+                  "EnableTrackingProtection", "DisableRemoteSettingsAndAcceptSecurityConsequences",
+                  "ExtensionUpdate", "HttpAllowlist", "HttpsOnlyMode"]).issubset(set(state.get("activePolicies") or [])),
+             f"active policies missing expected entries: {state.get('activePolicies')!r}"),
+            (state.get("policyUnknownLogged") is False,
+             "policies logged an unknown policy or an invalid preference"),
+            (isinstance(state.get("synthCtrlKOpen"), dict) and state["synthCtrlKOpen"].get("hidden") is False
+             and state["synthCtrlKOpen"].get("activeIsInput") is True,
+             f"synthetic Ctrl+K did not open palette: {state.get('synthCtrlKOpen')!r}"),
+            (isinstance(state.get("preventCtrlK"), dict) and state["preventCtrlK"].get("hidden") is True
+             and state["preventCtrlK"].get("title") == "prevented",
+             f"page preventDefault Ctrl+K test failed: {state.get('preventCtrlK')!r}"),
             (state.get("searchKeyPresent") is False, "conflicting key_search (accel+K) still present"),
             (state.get("paletteKeyParent") == "mainKeyset", "palette key not in mainKeyset"),
             (state.get("paletteCmdParent") == "mainCommandSet", "palette command not in mainCommandSet"),
             (state.get("blankPrefs") == [], f"blanked URL prefs not empty: {state.get('blankPrefs')}"),
             (isinstance(state.get("assistantAddon"), dict) and state["assistantAddon"].get("active") is True and state["assistantAddon"].get("builtin") is True,
              f"assistant built-in add-on not active: {state.get('assistantAddon')}"),
+            (state.get("assistantPrivateAllowed") is True,
+             f"built-in Assistant (blocker/background) lacks private-window access: {state.get('assistantPrivateAllowed')!r}"),
             (title == "audit-ok", f"page title is {title!r} (uri {state.get('contentUri')!r})"),
         ]
         for ok, message in expect:

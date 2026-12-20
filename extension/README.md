@@ -1,10 +1,10 @@
 # Assistant extension — E8 skeleton
 
 A plain WebExtension that provides the AI surface described in
-[docs/06-ai-surface.md](../docs/06-ai-surface.md). It is deliberately **not**
-part of the browser build: it loads in stock Firefox today, so the AI work can
-proceed without waiting for the fork, and it can be removed without touching
-core browsing (requirement A8).
+[docs/06-ai-surface.md](../docs/06-ai-surface.md). In the forked Windows build
+it ships as a **built-in add-on** (`e6/install_builtin_addon.py` stages it in
+`builtin-addons/assistant/` and lists it in `built_in_addons.json`); the same
+directory still loads in stock Firefox for development.
 
 ## Load it
 
@@ -87,7 +87,14 @@ That is the bundled-list claim, proven without Mozilla's list service.
 - Chat keeps conversation history; requests time out after 60 s.
 - Blocker: synchronous listener, label-walk lookup, first-party skip, debounced
   badge/storage, user additions via `storage.local.customBlocklist`.
-- Unit checks: `node dev/test.mjs` (redaction + SSE LF/CRLF/no-trailing).
+- Unit checks: `node dev/test.mjs` (redaction + SSE LF/CRLF/no-trailing + markdown link-host display).
+- Manifest permissions narrowed: `tabs` and `activeTab` removed; `<all_urls>`
+  host permission already covers page extraction and the blocker.
+- Markdown links append the real destination host when the label doesn't show
+  it, so `[apple.com](https://evil.example)` cannot disguise the origin.
+- Built-in Assistant gets `privateBrowsingAllowed` as a privileged app add-on;
+  the audit asserts it, so the blocker webRequest listener also runs in
+  private windows while page context extraction still refuses private tabs.
 
 ## Security notes
 

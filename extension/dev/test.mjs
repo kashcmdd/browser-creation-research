@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { redactText, stripUrl } from "../src/redact.js";
 import { sseEvents } from "../src/ai.js";
+import { renderMarkdown } from "../src/markdown.js";
 
 // --- redaction -------------------------------------------------------------
 const cases = [
@@ -41,3 +42,41 @@ assert.ok(crlf.length >= 1, "CRLF produced nothing");
 const noTrail = await collect(delta("End"));
 assert.equal(noTrail.length, 1, "final event without trailing blank line dropped");
 console.log("sse ok");
+
+// --- markdown: link destination host is always shown next to its label -----
+function fakeDoc() {
+  const node = (tag) => ({
+    tag,
+    children: [],
+    textContent: "",
+    className: "",
+    href: "",
+    target: "",
+    rel: "",
+    append(...kids) {
+      this.children.push(...kids);
+    },
+    replaceChildren() {
+      this.children = [];
+    },
+  });
+  return {
+    createElement: node,
+    createTextNode: (text) => ({ tag: "#text", textContent: text, children: [] }),
+  };
+}
+const doc = fakeDoc();
+const box = doc.createElement("div");
+renderMarkdown(box, '[apple.com](https://evil.example/login) and [ok.example](https://ok.example/x)', doc);
+const para = box.children[0];
+const a1 = para.children[0];
+assert.equal(a1.tag, "a");
+assert.equal(a1.textContent, "apple.com");
+assert.equal(a1.href, "https://evil.example/login");
+assert.equal(para.children[1].className, "md-link-host");
+assert.equal(para.children[1].textContent, " (evil.example)");
+const a2 = para.children.find((n) => n.tag === "a" && n.href.includes("ok.example"));
+assert.ok(a2, "second link rendered");
+assert.ok(!para.children.some((n) => n.className === "md-link-host" && n.textContent.includes("ok.example")),
+  "matching label/host should not repeat the host");
+console.log("markdown ok");

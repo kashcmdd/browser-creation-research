@@ -203,3 +203,4 @@ button.primary { background: var(--accent); color: var(--on-accent); border-colo
 .msg code, .newtab #answer code { font-family: ui-monospace, monospace; font-size: 12px; background: var(--bg-soft); padding: 1px 4px; border-radius: 4px; }
 .msg pre code, .newtab #answer pre code { background: none; padding: 0; }
 .msg a, .newtab #answer a { color: var(--accent); text-underline-offset: 2px; }
+.md-link-host { color: var(--muted); font-size: 12px; }

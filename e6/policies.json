@@ -3,17 +3,12 @@
     "DisableTelemetry": true,
     "DisableFirefoxStudies": true,
     "DisableAppUpdate": true,
-    "DisablePocket": true,
     "DisableDefaultBrowserAgent": true,
     "DontCheckDefaultBrowser": true,
     "OverrideFirstRunPage": "",
     "NoDefaultBookmarks": true,
     "Preferences": {
       "dom.security.https_only_mode": {
-        "Value": true,
-        "Status": "default"
-      },
-      "privacy.resistFingerprinting": {
         "Value": true,
         "Status": "default"
       },
@@ -30,6 +25,12 @@
       "EmailTracking": true,
       "Category": "strict"
     },
-    "DisableRemoteSettingsAndAcceptSecurityConsequences": true
+    "DisableRemoteSettingsAndAcceptSecurityConsequences": true,
+    "ExtensionUpdate": false,
+    "HttpAllowlist": [
+      "http://100.105.77.61",
+      "http://nitro.taild1c05c.ts.net"
+    ],
+    "HttpsOnlyMode": "enabled"
   }
 }

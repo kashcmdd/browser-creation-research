@@ -1,0 +1,17 @@
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index 8d153687ec..b2da6951bf 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -210,7 +210,6 @@ pref("browser.contentblocking.report.monitor.enabled", false);
+ // Remaining shipped URL defaults (help/info links intentionally left; DoH and
+ // the offline Remote Settings dump URL are the only intentional endpoints).
+ pref("app.normandy.api_url", "");
+-pref("asanreporter.apiurl", "");
+ pref("breakpad.reportURL", "");
+ pref("browser.backup.template.fallback-download.aurora", "");
+ pref("browser.backup.template.fallback-download.beta", "");
+@@ -278,3 +277,4 @@ pref("toolkit.shopping.ohttpRelayURL", "");
+ pref("toolkit.telemetry.dap.helper.url", "");
+ pref("toolkit.telemetry.dap.leader.url", "");
+ pref("webextensions.storage.sync.serverURL", "");
++pref("browser.widgets.generated.endpoint", "");

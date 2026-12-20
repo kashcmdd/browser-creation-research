@@ -25,6 +25,18 @@ function inline(parent, text, doc) {
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       parent.append(a);
+      // Always expose the real destination host next to the label so link
+      // text like "[apple.com](https://evil.example)" cannot disguise it.
+      let host = "";
+      try {
+        host = new URL(mm[2]).host.toLowerCase();
+      } catch {}
+      if (host && !mm[1].toLowerCase().includes(host)) {
+        const span = doc.createElement("span");
+        span.className = "md-link-host";
+        span.textContent = ` (${host})`;
+        parent.append(span);
+      }
     }
     last = m.index + tok.length;
   }
