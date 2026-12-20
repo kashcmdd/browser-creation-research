@@ -903,7 +903,7 @@ index 346c3bdb50..930e379ac3 100644
 +brandShortName=Canon
 +brandFullName=Canon
 diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
-index f22dd0a51c..da88c0eebe 100644
+index f22dd0a51c..a7bb7d334c 100644
 --- a/browser/branding/unofficial/pref/firefox-branding.js
 +++ b/browser/branding/unofficial/pref/firefox-branding.js
 @@ -13,7 +13,6 @@ pref("app.update.interval", 86400); // 24 hours
@@ -914,7 +914,7 @@ index f22dd0a51c..da88c0eebe 100644
  // A default value for the "More information about this update" link
  // supplied in the "An update is available" page of the update wizard.
  pref("app.update.url.details", "https://nightly.mozilla.org");
-@@ -30,3 +29,169 @@ pref("app.update.badgeWaitTime", 0);
+@@ -30,3 +29,168 @@ pref("app.update.badgeWaitTime", 0);
  // Number of usages of the web console.
  // If this is less than 5, then pasting code into the web console is disabled
  pref("devtools.selfxss.count", 5);
@@ -1023,7 +1023,6 @@ index f22dd0a51c..da88c0eebe 100644
 +pref("browser.ml.chat.menu", false);
 +pref("browser.ml.linkPreview.enabled", false);
 +pref("browser.smartwindow.enabled", false);
-+pref("browser.smartwindow.pageMetadata.enabled", false);
 +pref("browser.smartwindow.actionsToolbar.enabled", false);
 +pref("browser.smartwindow.endpoint", "");
 +pref("browser.tabs.groups.smart.enabled", false);

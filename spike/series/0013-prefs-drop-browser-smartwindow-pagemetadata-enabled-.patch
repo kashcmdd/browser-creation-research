@@ -1,0 +1,12 @@
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index da88c0eebe..a7bb7d334c 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -134,7 +134,6 @@ pref("browser.ml.chat.page", false);
+ pref("browser.ml.chat.menu", false);
+ pref("browser.ml.linkPreview.enabled", false);
+ pref("browser.smartwindow.enabled", false);
+-pref("browser.smartwindow.pageMetadata.enabled", false);
+ pref("browser.smartwindow.actionsToolbar.enabled", false);
+ pref("browser.smartwindow.endpoint", "");
+ pref("browser.tabs.groups.smart.enabled", false);

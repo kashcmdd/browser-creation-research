@@ -36,7 +36,7 @@ series in `series/` mirrors the same commits for review/bisect/rebase;
   `docs/08-full-build-signing.md`.
 - Mozilla AI off (`browser.ml.*`, smartwindow endpoint/actions, smart tab
   groups) and updater off (`app.update.*`) until we run our own channel.
-- 139 fork prefs, all consumed somewhere in the dist (checked by
+- 138 fork prefs, all consumed somewhere in the dist (checked by
   `e6/pref_lint.py` in CI).
 
 ## Reproduce
