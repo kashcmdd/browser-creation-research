@@ -164,8 +164,9 @@ jobs:
       - name: Install distribution policies
         shell: cmd
         run: |
-          mkdir C:\build\obj\dist\bin\distribution 2>nul
-          copy /Y "%GITHUB_WORKSPACE%\e6\policies.json" C:\build\obj\dist\bin\distribution\policies.json || exit /b 1
+          set "LOCAL_POLICIES_ARG="
+          if exist C:\build\policies.local.json set "LOCAL_POLICIES_ARG=--local C:\build\policies.local.json"
+          python "%GITHUB_WORKSPACE%\e6\install_policies.py" C:\build\obj\dist\bin %LOCAL_POLICIES_ARG% || exit /b 1
           type C:\build\obj\dist\bin\distribution\policies.json
 
       - name: Bundle tracking-protection list dump

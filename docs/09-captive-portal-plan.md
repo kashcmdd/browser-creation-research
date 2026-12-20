@@ -38,13 +38,13 @@ The remaining gap is UX/network edge cases:
      e.g. `tailscale serve --https=443 --set-path=/canon/captive
      http://127.0.0.1:<port>`, then verify `tailscale serve status` still lists
      `/` → `127.0.0.1:8082` and `curl -sI
-     https://nitro.taild1c05c.ts.net/canon/captive` returns `204`.
+     https://<homelab-funnel-host>/canon/captive` returns `204`.
    - Tailscale Funnel only serves HTTPS. Firefox's detector wants a plain
      **HTTP** canonical URL to observe interception, plus an HTTPS check URL to
      distinguish "portal that does not actually block traffic." Options for the
      HTTP leg: a `tailscale serve --http=80 /canon/captive` handler reachable on
      the tailnet (works when Tailscale is connected; not from a hotspot before
-     login), or a public Cloudflare Tunnel route on `nitrocmd.app` that serves
+     login), or a public Cloudflare Tunnel route on `<homelab-domain>` that serves
      plain HTTP without forcing an HTTPS redirect. Decide which threat model
      matters (owner's travel/hotel use vs. tailnet-only) before enabling.
 2. **Point Firefox at it and re-enable detection.**
@@ -71,6 +71,19 @@ The remaining gap is UX/network edge cases:
    - Test on a real captive portal before calling the item fixed: connect,
      open the browser, complete login in the portal window, confirm HTTPS-Only
      resumes normal browsing afterwards.
+
+## Local HttpAllowlist overlay
+
+`e6/policies.json` is machine-neutral and ships no tailnet host/IP. To exempt
+plain-HTTP homelab origins on your own install, create `e6/policies.local.json`
+(gitignored; `e6/policies.local.example.json` shows the shape) or stage
+`C:\build\policies.local.json` on a self-hosted build host.
+
+`HttpAllowlist` values are matched as permission origins. An entry without a
+port covers only the default port 80 for that host, so list non-default plain
+HTTP ports explicitly (`http://100.x.y.z:8200`, not just `http://100.x.y.z`).
+All `tailscale serve` homelab services are already HTTPS, so they do not need
+allowlist entries.
 
 ## Acceptance
 

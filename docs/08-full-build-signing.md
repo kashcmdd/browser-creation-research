@@ -104,6 +104,32 @@ sha256. Keep the key offline/encrypted, not in CI secrets where avoidable.
 - Signing status, certificate subject/expiry, and verification command belong
   in the release notes until there is an automated release workflow.
 
+### Extension updates (manual while ExtensionUpdate is off)
+
+`ExtensionUpdate: false` in `policies.json` plus `extensions.update.enabled=false`
+means installed third-party extensions (for example uBlock Origin) do **not**
+auto-update. The built-in Assistant is versioned with the browser and refreshed
+by a monthly rebuild. For any additional extension, update manually: download
+the current signed XPI from AMO (or a self-hosted update manifest later),
+verify its add-on id/signature, install it via `about:addons`, then remove the
+old version. Revisit a homelab `ExtensionSettings` update URL when self-hosting
+extensions.
+
+### DRM, dictionaries, geolocation tradeoffs from the URL blanking
+
+- `media.gmp-widevinecdm.enabled=false` disables Widevine CDM (no Netflix,
+  Disney+, Spotify web DRM until explicitly opted in). A future `about:canon`
+  switch should enable the pref and restore an explicit visible GMP download
+  host. The GMP/CDM manager update URL is blanked/disabled by default.
+- `browser.dictionaries.download.url=""` means no online spellcheck dictionary
+  downloads; only dictionaries shipped under `dictionaries/` are available.
+- `geo.provider.network.url=""` makes geolocation fail rather than prompt;
+  this is intentional for privacy. Deny Location by permission policy if a
+  cleaner promptless denial is wanted later.
+- `privacy.resistFingerprinting` is a plain fork default now that the invalid
+  policy-pref entry was removed; it can be changed in `about:config` by the
+  user (intended; lock it via a custom policy if that changes later).
+
 ### Updates (deferred)
 
 A full build still contains Mozilla's updater. We keep it off via

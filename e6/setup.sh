@@ -94,10 +94,8 @@ if [ -d "$HERE/../extension" ]; then
   python3 "$HERE/install_builtin_addon.py" "$OBJ/dist/bin" "$HERE/../extension" || fail "builtin addon install"
 fi
 
-if [ -f "$(dirname "$0")/policies.json" ]; then
-  mkdir -p "$OBJ/dist/bin/distribution"
-  cp "$(dirname "$0")/policies.json" "$OBJ/dist/bin/distribution/policies.json"
-  echo "installed distribution/policies.json"
+if [ -f "$HERE/policies.json" ]; then
+  python3 "$HERE/install_policies.py" "$OBJ/dist/bin" || fail "install distribution policies"
 fi
 python3 "$HERE/fetch_tracking_lists.py" "$OBJ/dist/bin" || fail "tracking-protection list dump"
 python3 "$HERE/build_manifest.py" "$OBJ/dist/bin" --base "$BASE" --repo-commit local || fail "build manifest"

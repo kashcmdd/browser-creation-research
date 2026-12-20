@@ -1,0 +1,7 @@
+{
+  "policies": {
+    "HttpAllowlist": [
+      "http://<tailnet-host-or-ip>:<port>"
+    ]
+  }
+}

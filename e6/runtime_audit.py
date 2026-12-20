@@ -388,8 +388,10 @@ def main():
             (set(["DisableTelemetry", "DisableFirefoxStudies", "DisableAppUpdate", "DisableDefaultBrowserAgent",
                   "DontCheckDefaultBrowser", "OverrideFirstRunPage", "NoDefaultBookmarks", "Preferences",
                   "EnableTrackingProtection", "DisableRemoteSettingsAndAcceptSecurityConsequences",
-                  "ExtensionUpdate", "HttpAllowlist", "HttpsOnlyMode"]).issubset(set(state.get("activePolicies") or [])),
+                  "ExtensionUpdate", "HttpsOnlyMode"]).issubset(set(state.get("activePolicies") or [])),
              f"active policies missing expected entries: {state.get('activePolicies')!r}"),
+            ("DisablePocket" not in (state.get("activePolicies") or []),
+             f"unimplemented DisablePocket policy is active: {state.get('activePolicies')!r}"),
             (state.get("policyUnknownLogged") is False,
              "policies logged an unknown policy or an invalid preference"),
             (isinstance(state.get("synthCtrlKOpen"), dict) and state["synthCtrlKOpen"].get("hidden") is False

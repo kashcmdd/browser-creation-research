@@ -27,10 +27,6 @@
     },
     "DisableRemoteSettingsAndAcceptSecurityConsequences": true,
     "ExtensionUpdate": false,
-    "HttpAllowlist": [
-      "http://100.105.77.61",
-      "http://nitro.taild1c05c.ts.net"
-    ],
     "HttpsOnlyMode": "enabled"
   }
 }
