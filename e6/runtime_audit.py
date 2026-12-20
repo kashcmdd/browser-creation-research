@@ -42,6 +42,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def load_blank_pref_names():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blank-prefs.txt")
+    try:
+        with open(path) as fh:
+            return [line.strip() for line in fh if line.strip()]
+    except OSError:
+        return []
+
+
+BLANK_PREF_NAMES = load_blank_pref_names()
+
 CHROME_STATE = """
   const b = (k) => { try { return Services.prefs.getBoolPref(k); } catch (e) { return "ERR"; } };
   const i = (k) => { try { return Services.prefs.getIntPref(k); } catch (e) { return "ERR"; } };
@@ -65,6 +76,31 @@ CHROME_STATE = """
     tabCount: window.gBrowser ? window.gBrowser.tabs.length : -1,
     contentTitle: br ? br.contentTitle : "",
     contentUri: br && br.currentURI ? br.currentURI.spec : "",
+    version: Services.appinfo.version,
+    profileDir: (() => { try { return Services.dirsvc.get("ProfD", Components.interfaces.nsIFile).path; } catch (e) { return ""; } })(),
+    defaultProfileRoot: (() => { try { return Services.dirsvc.get("DefProfRt", Components.interfaces.nsIFile).path; } catch (e) { return ""; } })(),
+    tpEnabled: b("privacy.trackingprotection.enabled"),
+    tpCategory: (() => { try { return Services.prefs.getStringPref("browser.contentblocking.category"); } catch (e) { return "ERR"; } })(),
+    policyStatus: (() => { try { return Services.policies.status; } catch (e) { return "ERR"; } })(),
+    policyActive: (() => { try { return Services.policies.status === Components.interfaces.nsIEnterprisePolicies.ACTIVE; } catch (e) { try { return Services.policies.status === 1; } catch (e2) { return false; } } })(),
+    searchKeyPresent: !!document.getElementById("key_search"),
+    paletteKeyParent: document.getElementById("key_commandPalette")?.parentElement?.id || "",
+    paletteCmdParent: document.getElementById("cmd_commandPalette")?.parentElement?.id || "",
+    blankPrefs: (() => {
+      try {
+        const names = BLANK_PREF_NAMES;
+        const bad = [];
+        for (const name of names) {
+          try {
+            const v = Services.prefs.getStringPref(name);
+            // artifact builds substitute data:/ *-dummy placeholders for some defaults
+            const placeholder = v === "" || v.startsWith("data:") || /dummy/i.test(v);
+            if (!placeholder) bad.push(name + "=" + v);
+          } catch (e) { /* pref not present at all is acceptable if upstream dropped it */ }
+        }
+        return bad;
+      } catch (e) { return ["ERR:" + e]; }
+    })(),
   };
 """
 
@@ -123,7 +159,7 @@ def main():
         client.set_context("chrome")
         for _ in range(30):
             try:
-                state = client.execute_script(CHROME_STATE)
+                state = client.execute_script("const BLANK_PREF_NAMES = " + json.dumps(BLANK_PREF_NAMES) + ";\n" + CHROME_STATE)
             except Exception as error:
                 state = {"scriptError": str(error)}
             if state.get("contentTitle") == "audit-ok":
@@ -157,6 +193,13 @@ def main():
             (state.get("paletteObject") is True, "gCommandPalette missing in the live window"),
             (state.get("paletteOverlay") is True, "palette overlay missing in the live window"),
             (state.get("tabCount", 0) >= 1, "no tab in the live window"),
+            (state.get("tpCategory") == "strict", f"contentblocking category is {state.get('tpCategory')!r} not strict"),
+            (state.get("tpEnabled") is True, "privacy.trackingprotection.enabled is not true"),
+            (state.get("policyActive") is True, "enterprise policies are not active"),
+            (state.get("searchKeyPresent") is False, "conflicting key_search (accel+K) still present"),
+            (state.get("paletteKeyParent") == "mainKeyset", "palette key not in mainKeyset"),
+            (state.get("paletteCmdParent") == "mainCommandSet", "palette command not in mainCommandSet"),
+            (state.get("blankPrefs") == [], f"blanked URL prefs not empty: {state.get('blankPrefs')}"),
             (title == "audit-ok", f"page title is {title!r} (uri {state.get('contentUri')!r})"),
         ]
         for ok, message in expect:

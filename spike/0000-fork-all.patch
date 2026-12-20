@@ -435,10 +435,10 @@ index 0000000000..923d27fd6c
 +}
 diff --git a/browser/base/content/commandPalette.mjs b/browser/base/content/commandPalette.mjs
 new file mode 100644
-index 0000000000..4ae0bf429d
+index 0000000000..9a37bfb4ad
 --- /dev/null
 +++ b/browser/base/content/commandPalette.mjs
-@@ -0,0 +1,381 @@
+@@ -0,0 +1,389 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -586,6 +586,14 @@ index 0000000000..4ae0bf429d
 +      const doc = this.doc;
 +      const commandSet = doc.getElementById("mainCommandSet") || doc.documentElement;
 +      const keyset = doc.getElementById("mainKeyset") || doc.documentElement;
++
++      // Repurpose Ctrl+K: the l10n-driven search-bar key (key_search) claims
++      // accel+K. Remove it so the palette is the only accel+K action.
++      for (const oldKey of doc.querySelectorAll('#mainKeyset key[command="Tools:Search"]')) {
++        if ((oldKey.getAttribute("modifiers") || "") === "accel") {
++          oldKey.remove();
++        }
++      }
 +
 +      const cmd = doc.createXULElement("command");
 +      cmd.id = "cmd_commandPalette";
