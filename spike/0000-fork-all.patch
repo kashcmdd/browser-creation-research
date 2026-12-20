@@ -11,18 +11,315 @@ index e7fa54f3a8..c2addbbbec 100644
    Services.scriptloader.loadSubScript("chrome://browser/content/search/autocomplete-popup.js", this);
    Services.scriptloader.loadSubScript("chrome://browser/content/search/searchbar.js", this);
 diff --git a/browser/base/content/browser.xhtml b/browser/base/content/browser.xhtml
-index cad59bbbcc..83f23b13f0 100644
+index cad59bbbcc..c432870337 100644
 --- a/browser/base/content/browser.xhtml
 +++ b/browser/base/content/browser.xhtml
-@@ -115,6 +115,8 @@
+@@ -115,6 +115,9 @@
  
    <title data-l10n-id="browser-main-window-default-title"></title>
  
 +  <link rel="stylesheet" href="chrome://browser/content/commandPalette.css" />
++  <link rel="stylesheet" href="chrome://browser/content/canonChrome.css" />
 +
    <script src="chrome://browser/content/global-scripts.js"></script>
    <script src="chrome://browser/content/browser-main.js"></script>
  </head>
+diff --git a/browser/base/content/canonChrome.css b/browser/base/content/canonChrome.css
+new file mode 100644
+index 0000000000..7069266406
+--- /dev/null
++++ b/browser/base/content/canonChrome.css
+@@ -0,0 +1,290 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++/* Canon chrome: neutral frame, one hairline, white omnibox, quiet vertical
++ * rail. Tokens match the design comps (light default; dark follows the theme). */
++
++:root {
++  --canon-frame: #eceae6;
++  --canon-strip: #e3e1dc;
++  --canon-surface: #ffffff;
++  --canon-line: #d8d5cf;
++  --canon-ink: #1a1b1e;
++  --canon-muted: #63666c;
++  --canon-hover: rgba(20, 22, 26, 0.055);
++  --canon-active: #dcdad4;
++  --canon-accent: #2f6fde;
++  --canon-ok: #2c7a54;
++}
++
++@media (prefers-color-scheme: dark) {
++  :root {
++    --canon-frame: #1b1d21;
++    --canon-strip: #16181c;
++    --canon-surface: #131417;
++    --canon-line: #2a2d33;
++    --canon-ink: #e7e8e5;
++    --canon-muted: #9a9da3;
++    --canon-hover: rgba(255, 255, 255, 0.055);
++    --canon-active: #272b31;
++    --canon-accent: #6e9bff;
++    --canon-ok: #6fbf95;
++  }
++}
++
++/* ---- theme variable overrides (beat the built-in theme with order + !important) ---- */
++:root {
++  --lwt-accent-color: var(--canon-frame) !important;
++  --lwt-accent-color-inactive: var(--canon-frame) !important;
++  --lwt-text-color: var(--canon-ink) !important;
++  --toolbar-bgcolor: var(--canon-frame) !important;
++  --toolbar-color: var(--canon-ink) !important;
++  --toolbar-non-lwt-bgcolor: var(--canon-frame) !important;
++  --toolbar-non-lwt-textcolor: var(--canon-ink) !important;
++  --lwt-toolbarbutton-icon-fill: var(--canon-ink) !important;
++  --toolbarbutton-icon-fill: var(--canon-ink) !important;
++  --lwt-toolbarbutton-hover-background: var(--canon-hover) !important;
++  --lwt-toolbarbutton-active-background: var(--canon-hover) !important;
++  --tab-selected-bgcolor: var(--canon-frame) !important;
++  --tab-selected-textcolor: var(--canon-ink) !important;
++  --tab-selected-outline-color: transparent !important;
++  --lwt-tab-text: var(--canon-muted) !important;
++  --toolbar-field-background-color: var(--canon-surface) !important;
++  --toolbar-field-color: var(--canon-muted) !important;
++  --toolbar-field-border-color: var(--canon-line) !important;
++  --toolbar-field-focus-background-color: var(--canon-surface) !important;
++  --toolbar-field-focus-color: var(--canon-ink) !important;
++  --toolbar-field-focus-border-color: var(--canon-accent) !important;
++  --toolbar-field-non-lwt-bgcolor: var(--canon-surface) !important;
++  --toolbar-field-non-lwt-textcolor: var(--canon-muted) !important;
++  --toolbar-field-non-lwt-focus-color: var(--canon-ink) !important;
++  --urlbar-background-color: var(--canon-surface) !important;
++  --urlbar-box-bgcolor: var(--canon-hover) !important;
++  --urlbarView-highlight-background: var(--canon-hover) !important;
++  --urlbarView-highlight-color: var(--canon-ink) !important;
++  --sidebar-background-color: var(--canon-frame) !important;
++  --sidebar-text-color: var(--canon-ink) !important;
++  --sidebar-border-color: var(--canon-line) !important;
++  --chrome-content-separator-color: var(--canon-line) !important;
++  --panel-background: var(--canon-surface) !important;
++  --panel-color: var(--canon-ink) !important;
++  --panel-border-color: var(--canon-line) !important;
++  --arrowpanel-background: var(--canon-surface) !important;
++  --arrowpanel-color: var(--canon-ink) !important;
++  --arrowpanel-border-color: var(--canon-line) !important;
++  --tabpanel-background-color: var(--canon-surface) !important;
++  --focus-outline-color: var(--canon-accent) !important;
++}
++
++/* ---- toolbox and bars ---- */
++#navigator-toolbox {
++  background-image: none !important;
++  background-color: var(--canon-frame) !important;
++  border-bottom: 1px solid var(--canon-line) !important;
++  box-shadow: none !important;
++}
++
++#navigator-toolbox::after {
++  border-bottom-color: var(--canon-line) !important;
++}
++
++#TabsToolbar {
++  background: var(--canon-strip) !important;
++  min-height: 40px !important;
++  padding: 0 8px !important;
++  box-shadow: none !important;
++}
++
++#nav-bar {
++  background: var(--canon-frame) !important;
++  min-height: 44px !important;
++  padding: 0 8px !important;
++  box-shadow: none !important;
++  border: 0 !important;
++}
++
++/* ---- tabs (shared) ---- */
++.tabbrowser-tab {
++  min-height: 34px !important;
++  padding-inline: 0 !important;
++}
++
++.tab-background {
++  margin: 0 !important;
++  border-radius: 7px !important;
++  box-shadow: none !important;
++  outline: none !important;
++}
++
++.tabbrowser-tab:not([selected]) .tab-background {
++  background: transparent !important;
++}
++
++.tabbrowser-tab:hover:not([selected]) .tab-background {
++  background: var(--canon-hover) !important;
++}
++
++.tabbrowser-tab[selected] .tab-background {
++  background: var(--canon-active) !important;
++}
++
++.tabbrowser-tab .tab-label {
++  color: var(--canon-muted) !important;
++}
++
++.tabbrowser-tab[selected] .tab-label {
++  color: var(--canon-ink) !important;
++}
++
++/* ---- top tab strip only (vertical mode lives in the sidebar) ---- */
++#TabsToolbar .tabbrowser-tab {
++  min-height: 32px !important;
++}
++
++#TabsToolbar .tab-background {
++  border-radius: 9px 9px 0 0 !important;
++}
++
++#TabsToolbar .tabbrowser-tab[selected] .tab-background {
++  background: var(--canon-frame) !important;
++}
++
++/* ---- vertical tabs rail ---- */
++#sidebar-container,
++sidebar-main,
++#vertical-tabs {
++  background-color: var(--canon-frame) !important;
++}
++
++#sidebar-box {
++  background-color: var(--canon-frame) !important;
++}
++
++#vertical-tabs {
++  padding: 6px 8px !important;
++}
++
++#vertical-tabs .tabbrowser-tab {
++  min-height: 31px !important;
++  margin-block: 1px !important;
++}
++
++#vertical-tabs .tab-background {
++  border-radius: 7px !important;
++}
++
++#vertical-tabs .tabbrowser-tab[selected] .tab-background {
++  background: var(--canon-active) !important;
++}
++
++#vertical-tabs .tabbrowser-arrowscrollbox {
++  padding-inline: 0 !important;
++}
++
++/* hide the "drag tabs here" promo card */
++#vertical-tabs [id*="promo" i],
++#vertical-tabs [class*="promo" i],
++sidebar-main [id*="promo" i],
++sidebar-main [class*="promo" i],
++#sidebar-main [data-l10n-id*="promo" i] {
++  display: none !important;
++}
++
++/* ---- omnibox ---- */
++#urlbar-container {
++  min-height: 44px !important;
++  padding: 0 6px !important;
++}
++
++#urlbar,
++#urlbar-container {
++  font-size: 12.5px !important;
++}
++
++#urlbar-background,
++#urlbar[open] > #urlbar-background {
++  background: var(--canon-surface) !important;
++  border: 1px solid var(--canon-line) !important;
++  border-radius: 9px !important;
++  box-shadow: none !important;
++  outline: none !important;
++}
++
++#urlbar[focused] > #urlbar-background {
++  border-color: var(--canon-accent) !important;
++  box-shadow: 0 0 0 3px color-mix(in srgb, var(--canon-accent) 22%, transparent) !important;
++}
++
++#urlbar-input {
++  color: var(--canon-ink) !important;
++}
++
++#urlbar-input::placeholder {
++  color: var(--canon-muted) !important;
++  opacity: 1 !important;
++}
++
++/* ---- toolbar buttons ---- */
++.browser-toolbar toolbarbutton,
++.browser-toolbar .toolbarbutton-1,
++#sidebar-main toolbarbutton,
++sidebar-main toolbarbutton {
++  border-radius: 8px !important;
++}
++
++.browser-toolbar toolbarbutton:hover,
++#sidebar-main toolbarbutton:hover,
++sidebar-main toolbarbutton:hover {
++  background-color: var(--canon-hover) !important;
++}
++
++/* ---- sidebar header / splitters ---- */
++#sidebar-panel-header {
++  background: var(--canon-frame) !important;
++  border-bottom: 1px solid var(--canon-line) !important;
++  color: var(--canon-ink) !important;
++}
++
++.sidebar-splitter {
++  background: var(--canon-line) !important;
++  border: 0 !important;
++}
++
++#sidebar-splitter,
++#sidebar-launcher-splitter {
++  background-color: var(--canon-line) !important;
++}
++
++/* ---- content frame ---- */
++#browser {
++  background: var(--canon-surface) !important;
++}
++
++#tabbrowser-tabbox {
++  outline: none !important;
++}
++
++/* ---- popup panels ---- */
++panel,
++menupopup,
++.panel-viewstack {
++  --panel-background: var(--canon-surface) !important;
++  --panel-color: var(--canon-ink) !important;
++  --panel-border-color: var(--canon-line) !important;
++}
++
++/* ---- forced colors: give the system palette back ---- */
++@media (forced-colors: active) {
++  #navigator-toolbox,
++  #nav-bar,
++  #TabsToolbar,
++  sidebar-main,
++  #vertical-tabs,
++  #sidebar-box,
++  #urlbar-background {
++    background: Canvas !important;
++    color: CanvasText !important;
++    border-color: CanvasText !important;
++  }
++}
 diff --git a/browser/base/content/commandPalette.css b/browser/base/content/commandPalette.css
 new file mode 100644
 index 0000000000..923d27fd6c
@@ -503,15 +800,16 @@ index 720341041e..01987fc3d2 100644
                setfocus="false"
                tooltip="tabbrowser-tab-tooltip"
 diff --git a/browser/base/jar.mn b/browser/base/jar.mn
-index 1ab7c6c030..0b3f6798a1 100644
+index 1ab7c6c030..27059b42d8 100644
 --- a/browser/base/jar.mn
 +++ b/browser/base/jar.mn
-@@ -35,6 +35,8 @@ browser.jar:
+@@ -35,6 +35,9 @@ browser.jar:
          content/browser/aboutTabCrashed.xhtml         (content/aboutTabCrashed.xhtml)
          content/browser/blanktab.html                 (content/blanktab.html)
          content/browser/browser.js                    (content/browser.js)
 +        content/browser/commandPalette.mjs            (content/commandPalette.mjs)
 +        content/browser/commandPalette.css            (content/commandPalette.css)
++        content/browser/canonChrome.css               (content/canonChrome.css)
  *       content/browser/browser.xhtml                 (content/browser.xhtml)
          content/browser/browser-a11yUtils.js          (content/browser-a11yUtils.js)
          content/browser/browser-addons.js             (content/browser-addons.js)
