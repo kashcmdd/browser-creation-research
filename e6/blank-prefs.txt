@@ -1,4 +1,3 @@
-app.update.url
 app.update.url.manual
 browser.ipProtection.guardian.endpoint
 browser.ml.modelHubRootUrl
