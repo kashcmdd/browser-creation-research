@@ -153,6 +153,15 @@ LOOKUP_SCRIPT = """
 """
 
 
+LOAD_URI_SCRIPT = """
+  const uri = Services.io.newURI(arguments[0]);
+  gBrowser.loadURI(uri, {
+    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+  });
+  return "loading";
+"""
+
+
 SYNTH_ACCEL_K_SCRIPT = """
   const TIP = Cc["@mozilla.org/text-input-processor;1"].createInstance(
     Ci.nsITextInputProcessor
@@ -250,24 +259,18 @@ def main():
             except Exception as error:
                 lookup = {"match": "", "tables": f"error: {error}"}
             try:
-                client.set_context("content")
-                client.navigate(page_url)
-                client.set_context("chrome")
+                client.execute_script(LOAD_URI_SCRIPT, script_args=[page_url])
             except Exception as error:
                 classifier["navigateError"] = str(error)
-                try:
-                    client.set_context("chrome")
-                except Exception:
-                    pass
 
-        for _ in range(25):
+        for _ in range(50):
             try:
                 state = client.execute_script("const BLANK_PREF_NAMES = " + json.dumps(BLANK_PREF_NAMES) + ";\n" + CHROME_STATE)
             except Exception as error:
                 state = {"scriptError": str(error)}
             if state.get("contentTitle") == "audit-ok":
                 break
-            time.sleep(1)
+            time.sleep(0.2)
         state["classifierReady"] = bool(classifier.get("ready"))
         state["classifierTables"] = classifier.get("tables", "")
         state["classifierLookup"] = lookup
@@ -316,10 +319,15 @@ def main():
         state["synthCtrlKOpen"] = synth_open
         try:
             client.execute_script("try { window.gCommandPalette && window.gCommandPalette.close(); } catch (e) {}")
+            client.execute_script(LOAD_URI_SCRIPT, script_args=[page_url + "prevent"])
+            for _ in range(30):
+                t = client.execute_script("try { return gBrowser.selectedBrowser.contentTitle; } catch (e) { return \"\"; }")
+                if t == "before":
+                    break
+                time.sleep(0.1)
             client.set_context("content")
-            client.navigate(page_url + "prevent")
+            client.execute_script("try { window.focus(); document.body && document.body.focus && document.body.focus(); } catch (e) {}")
             client.set_context("chrome")
-            time.sleep(0.5)
             client.execute_script("try { gBrowser.selectedBrowser.focus(); } catch (e) {}")
             status = client.execute_script(SYNTH_ACCEL_K_SCRIPT)
             time.sleep(0.4)

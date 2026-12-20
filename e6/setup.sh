@@ -32,10 +32,12 @@ echo "need roughly 60 GB free on C: for source + obj"
 step "source"
 if [ ! -d "$SRC/.git" ]; then
   start=$(date +%s)
-  git -c core.autocrlf=false clone --depth 1 https://github.com/mozilla-firefox/firefox "$SRC"
+  mkdir -p "$(dirname "$SRC")"
+  git init "$SRC"
   git -C "$SRC" config core.autocrlf false
+  git -C "$SRC" remote add origin https://github.com/mozilla-firefox/firefox
   git -C "$SRC" fetch --depth 1 origin "$BASE"
-  git -C "$SRC" checkout -f "$BASE"
+  git -C "$SRC" checkout -f FETCH_HEAD
   echo "clone_seconds=$(( $(date +%s) - start ))"
   du -sh "$SRC"
 else

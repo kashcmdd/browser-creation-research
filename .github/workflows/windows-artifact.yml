@@ -36,6 +36,14 @@ jobs:
           python --version
           where python
 
+      - name: Cache Firefox bootstrap toolchains
+        uses: actions/cache@v4
+        with:
+          path: C:\Users\runneradmin\.mozbuild
+          key: mozbuild-${{ runner.os }}-${{ env.BASE }}-${{ hashFiles('e6/mozconfig.windows') }}
+          restore-keys: |
+            mozbuild-${{ runner.os }}-${{ env.BASE }}-
+
       - name: Install MozillaBuild
         shell: powershell
         timeout-minutes: 30
@@ -62,12 +70,14 @@ jobs:
           }
           Get-ChildItem C:\mozilla-build | Select-Object -First 6 Name
 
-      - name: Clone Firefox at the pinned base (LF checkout)
+      - name: Clone Firefox at the pinned base (single shallow fetch, LF)
         run: |
-          git -c core.autocrlf=false clone --depth 1 https://github.com/mozilla-firefox/firefox C:\build\firefox || exit /b 1
+          mkdir C:\build 2>nul
+          git init C:\build\firefox || exit /b 1
           git -C C:\build\firefox config core.autocrlf false || exit /b 1
+          git -C C:\build\firefox remote add origin https://github.com/mozilla-firefox/firefox || exit /b 1
           git -C C:\build\firefox fetch --depth 1 origin %BASE% || exit /b 1
-          git -C C:\build\firefox checkout %BASE% || exit /b 1
+          git -C C:\build\firefox checkout -f FETCH_HEAD || exit /b 1
           git -C C:\build\firefox log -1 --oneline || exit /b 1
 
       - name: Normalize fork patch to LF
