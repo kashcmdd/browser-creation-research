@@ -25,7 +25,6 @@ browser.safebrowsing.provider.google5.reportPhishMistakeURL
 browser.safebrowsing.provider.google5.reportURL
 browser.safebrowsing.provider.google5.updateURL
 browser.safebrowsing.provider.mozilla.gethashURL
-browser.safebrowsing.provider.mozilla.updateURL
 browser.smartwindow.endpoint
 browser.smartwindow.searchQuery.endpointURL
 browser.topsites.contile.endpoint

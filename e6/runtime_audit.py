@@ -27,13 +27,7 @@ from marionette_driver.marionette import Marionette
 APP_ID = "{7c9c2f6e-3d0a-4a1e-9e6f-2b7f5d4a1c11}"
 PORT = int(os.environ.get("MARIONETTE_PORT", "2828"))
 
-PAGE = (
-    b"<!doctype html><title>audit-ok</title><p>audit body</p>"
-    # Known tracker beacons: if tracking lists are missing/empty these would
-    # not be recorded as blocked in content blocking events.
-    b"<img hidden src=\"https://www.google-analytics.com/collect?v=1&tid=UA-0-1\">"
-    b"<img hidden src=\"https://analytics.twitter.com/i/adsct?txn_id=canon-audit\">"
-)
+PAGE = b"<!doctype html><title>audit-ok</title><p>audit body</p>"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -112,6 +106,40 @@ CHROME_STATE = """
 """
 
 
+TABLES_READY_SCRIPT = """
+  const done = arguments[arguments.length - 1];
+  const db = Cc["@mozilla.org/url-classifier/dbservice;1"].getService(
+    Ci.nsIUrlClassifierDBService
+  );
+  const deadline = Date.now() + 25000;
+  function check() {
+    db.getTables(data => {
+      const tables = String(data || "");
+      const ready = /(^|\\n)(?:ads-track-digest256|analytics-track-digest256);[^\\n]+/.test(tables);
+      if (ready || Date.now() > deadline) {
+        done({ ready, tables: tables.slice(0, 1200) });
+      } else {
+        setTimeout(check, 250);
+      }
+    });
+  }
+  check();
+"""
+
+
+LOOKUP_SCRIPT = """
+  const done = arguments[arguments.length - 1];
+  const db = Cc["@mozilla.org/url-classifier/dbservice;1"].getService(
+    Ci.nsIUrlClassifierDBService
+  );
+  const principal = Services.scriptSecurityManager.createContentPrincipal(
+    Services.io.newURI("https://www.google-analytics.com/"), {}
+  );
+  const tables = Services.prefs.getStringPref("urlclassifier.trackingTable");
+  db.lookup(principal, tables, result => done({ match: String(result || ""), tables }));
+"""
+
+
 def main():
     if len(sys.argv) < 2:
         raise SystemExit("usage: runtime_audit.py <browser> [--report]")
@@ -123,6 +151,15 @@ def main():
     page_url = f"http://127.0.0.1:{server.server_address[1]}/"
 
     profile = tempfile.mkdtemp(prefix="canon-audit-")
+    # Marionette's recommended prefs shadow the default-branch server URL with a
+    # dummy data: value; restore the production URL as a user pref so the bundled
+    # tracking-protection lists dump loads. Network sync stays off via the
+    # DisableRemoteSettings policy in policies.json.
+    with open(os.path.join(profile, "user.js"), "w", encoding="utf-8") as fh:
+        fh.write(
+            'user_pref("services.settings.server", '
+            '"https://firefox.settings.services.mozilla.com/v2");\n'
+        )
     log_path = os.path.join(tempfile.gettempdir(), f"canon-audit-browser-{os.getpid()}.log")
     log_fh = open(log_path, "w", errors="replace")
 
@@ -132,7 +169,7 @@ def main():
     if os.environ.get("AUDIT_SANDBOX_OFF"):
         env["MOZ_DISABLE_CONTENT_SANDBOX"] = "1"
 
-    args = [binary, "--marionette", "--headless", "--profile", profile, page_url]
+    args = [binary, "--marionette", "--headless", "--profile", profile, "about:blank"]
 
     # Artifact builds keep Mozilla's prebuilt app shell, so Services.appinfo
     # (ID/vendor/name) is baked in and cannot be rebranded without a full
@@ -164,14 +201,39 @@ def main():
             raise SystemExit("could not connect to Marionette")
 
         client.set_context("chrome")
-        for _ in range(30):
+        classifier = {}
+        try:
+            classifier = client.execute_async_script(TABLES_READY_SCRIPT, script_timeout=30000)
+        except Exception as error:
+            classifier = {"ready": False, "tables": f"error: {error}"}
+        lookup = {"match": "", "tables": ""}
+        if classifier.get("ready"):
+            try:
+                lookup = client.execute_async_script(LOOKUP_SCRIPT, script_timeout=15000)
+            except Exception as error:
+                lookup = {"match": "", "tables": f"error: {error}"}
+            try:
+                client.set_context("content")
+                client.navigate(page_url)
+                client.set_context("chrome")
+            except Exception as error:
+                classifier["navigateError"] = str(error)
+                try:
+                    client.set_context("chrome")
+                except Exception:
+                    pass
+
+        for _ in range(25):
             try:
                 state = client.execute_script("const BLANK_PREF_NAMES = " + json.dumps(BLANK_PREF_NAMES) + ";\n" + CHROME_STATE)
             except Exception as error:
                 state = {"scriptError": str(error)}
-            if state.get("contentTitle") == "audit-ok" and state.get("contentBlockingEvents", 0) != 0:
+            if state.get("contentTitle") == "audit-ok":
                 break
             time.sleep(1)
+        state["classifierReady"] = bool(classifier.get("ready"))
+        state["classifierTables"] = classifier.get("tables", "")
+        state["classifierLookup"] = lookup
 
         state["applicationIniVendor"] = app_ini.get("Vendor", "")
         state["applicationIniName"] = app_ini.get("Name", "")
@@ -217,7 +279,10 @@ def main():
             (state.get("tabCount", 0) >= 1, "no tab in the live window"),
             (state.get("tpCategory") == "strict", f"contentblocking category is {state.get('tpCategory')!r} not strict"),
             (state.get("tpEnabled") is True, "privacy.trackingprotection.enabled is not true"),
-            (state.get("contentBlockingEvents", 0) != 0, "tracking protection blocked no probe tracker (events 0, lists empty?)"),
+            (state.get("classifierReady") is True,
+             f"tracking list tables were not loaded (classifier tables: {state.get('classifierTables')!r})"),
+            (bool(str(state.get("classifierLookup", {}).get("match", ""))),
+             f"tracking classifier returned no match for google-analytics.com (lookup={state.get('classifierLookup')!r})"),
             (state.get("policyActive") is True, "enterprise policies are not active"),
             (state.get("searchKeyPresent") is False, "conflicting key_search (accel+K) still present"),
             (state.get("paletteKeyParent") == "mainKeyset", "palette key not in mainKeyset"),

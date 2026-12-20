@@ -1,0 +1,21 @@
+diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
+index a7bb7d334c..1044ec262f 100644
+--- a/browser/branding/unofficial/pref/firefox-branding.js
++++ b/browser/branding/unofficial/pref/firefox-branding.js
+@@ -90,7 +90,7 @@ pref("network.trr.useGET", false);
+ // ---- fork: no unsolicited remote fetches (P1) ----
+ // Remote Settings carries tracking lists, experiments and CRLite. We disable
+ // it and take on list delivery ourselves; see docs/05-decision.md.
+-pref("services.settings.server", "data:,#Remote Settings is disabled");
++pref("services.settings.server", "https://firefox.settings.services.mozilla.com/v2"); // prod URL so bundled Remote Settings dumps load; network sync blocked by DisableRemoteSettings policy
+ pref("network.captive-portal-service.enabled", false);
+ pref("network.connectivity-service.enabled", false);
+ pref("browser.safebrowsing.malware.enabled", false);
+@@ -178,7 +178,6 @@ pref("browser.safebrowsing.provider.google5.reportPhishMistakeURL", "");
+ pref("browser.safebrowsing.provider.google5.reportURL", "");
+ pref("browser.safebrowsing.provider.google5.updateURL", "");
+ pref("browser.safebrowsing.provider.mozilla.gethashURL", "");
+-pref("browser.safebrowsing.provider.mozilla.updateURL", "");
+ pref("browser.topsites.contile.endpoint", "");
+ pref("browser.urlbar.merino.ohttpConfigURL", "");
+ pref("browser.urlbar.merino.ohttpRelayURL", "");

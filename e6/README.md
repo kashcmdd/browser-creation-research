@@ -50,7 +50,9 @@ wall clock, mostly downloads.
 ## Automated checks in CI
 
 The Windows workflow also runs the pref-name linter, the built-in Assistant
-installer, the distribution policy copy, the Marionette runtime audit, the
+installer, the distribution policy copy, the build-time tracking-protection
+list dump (`fetch_tracking_lists.py`, hashed attachments from Remote Settings),
+the Marionette runtime audit (classifier lookup + policy/pref checks), the
 idle-egress proxy capture (`idle_egress.py`, 35s fresh profile, DoH-only
 allowlist) and writes `BUILD-INFO.json` (provenance + per-file sha256 SBOM)
 into `dist/bin`. See `docs/07-build-runbook.md` §7.1 for the exact commands to

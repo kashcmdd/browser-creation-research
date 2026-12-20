@@ -96,6 +96,7 @@ if [ -f "$(dirname "$0")/policies.json" ]; then
   cp "$(dirname "$0")/policies.json" "$OBJ/dist/bin/distribution/policies.json"
   echo "installed distribution/policies.json"
 fi
+python3 "$HERE/fetch_tracking_lists.py" "$OBJ/dist/bin" || fail "tracking-protection list dump"
 python3 "$HERE/build_manifest.py" "$OBJ/dist/bin" --base "$BASE" --repo-commit local || fail "build manifest"
 
 step "run"

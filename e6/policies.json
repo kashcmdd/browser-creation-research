@@ -29,6 +29,7 @@
       "Fingerprinting": true,
       "EmailTracking": true,
       "Category": "strict"
-    }
+    },
+    "DisableRemoteSettingsAndAcceptSecurityConsequences": true
   }
 }

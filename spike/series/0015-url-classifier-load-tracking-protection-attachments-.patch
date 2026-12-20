@@ -1,0 +1,17 @@
+diff --git a/toolkit/components/url-classifier/UrlClassifierRemoteSettingsService.sys.mjs b/toolkit/components/url-classifier/UrlClassifierRemoteSettingsService.sys.mjs
+index d38a7141b5..11fdaa2a2b 100644
+--- a/toolkit/components/url-classifier/UrlClassifierRemoteSettingsService.sys.mjs
++++ b/toolkit/components/url-classifier/UrlClassifierRemoteSettingsService.sys.mjs
+@@ -96,7 +96,11 @@ UrlClassifierRemoteSettingsService.prototype = {
+       try {
+         // SafeBrowsing maintains its own files, so we can remove the downloaded
+         // files after SafeBrowsing processes the data.
+-        let buffer = await rs.attachments.downloadAsBytes(entry);
++        // Fork (Canon): read the attachment from the bundled Remote Settings
++        // dump/cache instead of downloading it from Mozilla's CDN. Remote
++        // Settings network sync is disabled by policy; the build ships a
++        // tracking-protection-lists snapshot.
++        const { buffer } = await rs.attachments.get(entry);
+         let bytes = new Uint8Array(buffer);
+         let strData = "";
+         for (let i = 0; i < bytes.length; i++) {

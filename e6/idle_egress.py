@@ -140,6 +140,11 @@ def main():
             f"user_pref(\"network.proxy.ssl_port\", {proxy.port});\n"
             "user_pref(\"network.proxy.allow_hijacking_localhost\", true);\n"
             "user_pref(\"network.proxy.no_proxies_on\", \"\");\n"
+            # Marionette shadows the server URL default with a dummy data: URL;
+            # restore prod so the bundled tracking-list dump is exercised. The
+            # DisableRemoteSettings policy keeps Remote Settings sync offline.
+            "user_pref(\"services.settings.server\", "
+            "\"https://firefox.settings.services.mozilla.com/v2\");\n"
         )
 
     env = {**os.environ}

@@ -8,7 +8,7 @@ series in `series/` mirrors the same commits for review/bisect/rebase;
 | Path | Status |
 |---|---|
 | `0000-fork-all.patch` | **Current.** Consolidated diff, verified with `git apply --check` against the pinned release base `240969af5975604545e2a230c17bcb3868808f45`. |
-| `series/NNNN-*.patch` | **Current, review/bisect only.** 13 incremental per-concern patches from `fork/all`; apply oldest→newest. Regenerate with `spike/split.sh`; CI still applies only `0000`. |
+| `series/NNNN-*.patch` | **Current, review/bisect only.** 15 incremental per-concern patches from `fork/all`; apply oldest→newest. Regenerate with `spike/split.sh`; CI still applies only `0000`. |
 | `historical/0001…0005` | Superseded. Documentation of how each block landed. |
 
 ## What 0000 contains
@@ -36,7 +36,7 @@ series in `series/` mirrors the same commits for review/bisect/rebase;
   `docs/08-full-build-signing.md`.
 - Mozilla AI off (`browser.ml.*`, smartwindow endpoint/actions, smart tab
   groups) and updater off (`app.update.*`) until we run our own channel.
-- 138 fork prefs, all consumed somewhere in the dist (checked by
+- 137 fork prefs, all consumed somewhere in the dist (checked by
   `e6/pref_lint.py` in CI).
 
 ## Reproduce

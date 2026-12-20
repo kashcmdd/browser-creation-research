@@ -113,6 +113,11 @@ jobs:
           copy /Y "%GITHUB_WORKSPACE%\e6\policies.json" C:\build\obj\dist\bin\distribution\policies.json || exit /b 1
           type C:\build\obj\dist\bin\distribution\policies.json
 
+      - name: Bundle tracking-protection list dump
+        shell: cmd
+        run: |
+          python "%GITHUB_WORKSPACE%\e6\fetch_tracking_lists.py" C:\build\obj\dist\bin || exit /b 1
+
       - name: Write build manifest (provenance/SBOM)
         shell: cmd
         run: |
