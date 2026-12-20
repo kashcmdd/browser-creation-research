@@ -187,7 +187,7 @@ jobs:
 
       - name: Idle egress audit (traffic capture)
         shell: cmd
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           python "%GITHUB_WORKSPACE%\e6\idle_egress.py" C:\build\obj\dist\bin\firefox.exe --idle 300 || exit /b 1
 
