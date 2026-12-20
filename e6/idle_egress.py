@@ -178,9 +178,32 @@ def main():
         if client is None:
             raise SystemExit("could not connect to Marionette")
 
-        # Prove the proxy is actually capturing this browser's egress.
+        # Prove the proxy is actually capturing this browser's egress. Use a
+        # bounded XMLHttpRequest from the chrome context rather than a page
+        # navigation, so a slow/failed probe load cannot block for minutes.
         try:
-            client.navigate(PROBE_URL)
+            client.set_context("chrome")
+            client.execute_async_script(
+                """
+                const done = arguments[arguments.length - 1];
+                let finished = false;
+                const finish = why => {
+                  if (!finished) { finished = true; done(why); }
+                };
+                try {
+                  const xhr = new XMLHttpRequest();
+                  xhr.open("GET", arguments[0], true);
+                  xhr.timeout = 3000;
+                  xhr.onloadend = () => finish("loadend");
+                  xhr.onerror = () => finish("error");
+                  xhr.ontimeout = () => finish("timeout");
+                  xhr.send();
+                } catch (e) { finish("exception"); }
+                setTimeout(() => finish("timer"), 4000);
+                """,
+                script_args=[PROBE_URL],
+                script_timeout=8000,
+            )
         except Exception:
             pass
         deadline = time.time() + 15
