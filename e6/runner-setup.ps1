@@ -7,7 +7,9 @@
 #   gh api -X POST repos/kashcmdd/browser-creation-research/actions/runners/registration-token --jq .token
 #
 # The runner runs as a Windows service, so builds work even when you are not
-# logged in. Only workflows in this private repo can use it.
+# logged in. This repository is public: keep workflows triggered only by
+# workflow_dispatch/push (no untrusted pull_request workflows) before using a
+# self-hosted runner, since jobs run with your Windows account's permissions.
 
 param(
   [Parameter(Mandatory = $true)][string]$Token,

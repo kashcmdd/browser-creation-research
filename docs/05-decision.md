@@ -256,7 +256,7 @@ fingerprint values under RFP. Those need the machine, not a runner.
 
 ### E3 results (2026-12-13) — the baseline works, verification is half done
 
-55 prefs appended to `firefox.js` in [spike/0003-privacy-baseline.patch](/home/riley/.t3/projects/browser-creation-research/spike/0003-privacy-baseline.patch):
+55 prefs appended to `firefox.js` in [spike/0003-privacy-baseline.patch](../spike/0003-privacy-baseline.patch):
 RFP + letterboxing, ETP strict, TCP, referrer trimming, WebRTC address limit,
 GPC/DNT, telemetry/studies/normandy off, sponsored and suggested content off,
 DoH in TRR-only mode.
@@ -349,7 +349,7 @@ chrome markup — a wholesale tab-strip rebuild would conflict, and the fix woul
 be ours to maintain. So the vertical-tab work must be prefs + CSS over the
 native implementation, never a replacement of `tabbrowser-tabs`.
 
-Evidence: [spike/](/home/riley/.t3/projects/browser-creation-research/spike/README.md)
+Evidence: [spike/](../spike/README.md)
 holds both patches and the reproduction steps.
 
 ### E1 results (2026-12-13) — the important reinterpretation
