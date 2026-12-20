@@ -435,10 +435,10 @@ index 0000000000..923d27fd6c
 +}
 diff --git a/browser/base/content/commandPalette.mjs b/browser/base/content/commandPalette.mjs
 new file mode 100644
-index 0000000000..5f2b640ce0
+index 0000000000..4ae0bf429d
 --- /dev/null
 +++ b/browser/base/content/commandPalette.mjs
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,381 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -541,8 +541,16 @@ index 0000000000..5f2b640ce0
 +      "aria-label": "Command palette",
 +      autocomplete: "off",
 +      spellcheck: "false",
++      "aria-controls": "cp-list",
++      "aria-autocomplete": "list",
++      "aria-expanded": "true",
 +    });
-+    const list = el(this.doc, "ul", { class: "cp-list", role: "listbox" });
++    const list = el(this.doc, "ul", {
++      class: "cp-list",
++      id: "cp-list",
++      role: "listbox",
++      "aria-label": "Commands",
++    });
 +
 +    box.append(input, list);
 +    overlay.append(box);
@@ -559,22 +567,40 @@ index 0000000000..5f2b640ce0
 +    });
 +    input.addEventListener("input", () => {
 +      this.pendingConfirm = null;
-+      this.refresh();
++      clearTimeout(this.searchTimer);
++      this.searchTimer = setTimeout(() => this.refresh(), 80);
 +    });
 +    input.addEventListener("keydown", event => this.onKey(event));
 +
-+    this.win.addEventListener(
-+      "keydown",
-+      event => {
-+        const accel = event.ctrlKey || event.metaKey;
-+        if (accel && !event.shiftKey && event.code === "KeyK" && !event.defaultPrevented) {
-+          event.preventDefault();
-+          event.stopPropagation();
-+          this.toggle();
-+        }
-+      },
-+      true
-+    );
++    if (this.doc.readyState === "loading") {
++      this.doc.addEventListener("DOMContentLoaded", () => this.registerShortcut(), { once: true });
++    } else {
++      this.registerShortcut();
++    }
++  }
++
++  // A real <key> in the window's keyset: content pages see the keystroke first
++  // and can override it, unlike the old capture-phase window listener.
++  registerShortcut() {
++    try {
++      const doc = this.doc;
++      const commandSet = doc.getElementById("mainCommandSet") || doc.documentElement;
++      const keyset = doc.getElementById("mainKeyset") || doc.documentElement;
++
++      const cmd = doc.createXULElement("command");
++      cmd.id = "cmd_commandPalette";
++      cmd.addEventListener("command", () => this.toggle());
++      commandSet.append(cmd);
++
++      const key = doc.createXULElement("key");
++      key.id = "key_commandPalette";
++      key.setAttribute("key", "k");
++      key.setAttribute("modifiers", "accel");
++      key.setAttribute("command", "cmd_commandPalette");
++      keyset.append(key);
++    } catch (error) {
++      console.error("command palette shortcut registration failed", error);
++    }
 +  }
 +
 +  onKey(event) {
@@ -726,6 +752,9 @@ index 0000000000..5f2b640ce0
 +    this.filtered.forEach((action, i) => {
 +      const item = el(this.doc, "li", {
 +        class: i === this.index ? "cp-item cp-selected" : "cp-item",
++        role: "option",
++        id: `cp-item-${i}`,
++        "aria-selected": i === this.index ? "true" : "false",
 +      });
 +      const label = el(this.doc, "span", { class: "cp-label" });
 +      label.textContent = action.label;
@@ -751,6 +780,10 @@ index 0000000000..5f2b640ce0
 +      });
 +      this.list.append(item);
 +    });
++    this.input.setAttribute(
++      "aria-activedescendant",
++      this.filtered.length ? `cp-item-${this.index}` : ""
++    );
 +  }
 +
 +  toggle() {
@@ -824,11 +857,56 @@ index f42e11ddad..ef7fa2b0b2 100644
 -MOZ_APP_DISPLAYNAME=Nightly
 +MOZ_APP_DISPLAYNAME=Canon
  MOZ_MACBUNDLE_ID=nightlyunofficial
+diff --git a/browser/branding/unofficial/locales/en-US/brand.ftl b/browser/branding/unofficial/locales/en-US/brand.ftl
+index 5eaea9a7c4..4b7cd8348c 100644
+--- a/browser/branding/unofficial/locales/en-US/brand.ftl
++++ b/browser/branding/unofficial/locales/en-US/brand.ftl
+@@ -16,12 +16,12 @@
+ ## For further details, consult:
+ ## https://mozilla-l10n.github.io/styleguides/mozilla_general/#brands-copyright-and-trademark
+ 
+--brand-shorter-name = Nightly
+--brand-short-name = Nightly
+--brand-shortcut-name = Nightly
+--brand-full-name = Nightly
++-brand-shorter-name = Canon
++-brand-short-name = Canon
++-brand-shortcut-name = Canon
++-brand-full-name = Canon
+ # This brand name can be used in messages where the product name needs to
+ # remain unchanged across different versions (Nightly, Beta, etc.).
+--brand-product-name = Firefox
+--vendor-short-name = Mozilla
++-brand-product-name = Canon
++-vendor-short-name = Canon
+ trademarkInfo = { " " }
+diff --git a/browser/branding/unofficial/locales/en-US/brand.properties b/browser/branding/unofficial/locales/en-US/brand.properties
+index 346c3bdb50..930e379ac3 100644
+--- a/browser/branding/unofficial/locales/en-US/brand.properties
++++ b/browser/branding/unofficial/locales/en-US/brand.properties
+@@ -2,6 +2,6 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-brandShorterName=Nightly
+-brandShortName=Nightly
+-brandFullName=Nightly
++brandShorterName=Canon
++brandShortName=Canon
++brandFullName=Canon
 diff --git a/browser/branding/unofficial/pref/firefox-branding.js b/browser/branding/unofficial/pref/firefox-branding.js
-index f22dd0a51c..e9b8d9b2fc 100644
+index f22dd0a51c..1def20d7b3 100644
 --- a/browser/branding/unofficial/pref/firefox-branding.js
 +++ b/browser/branding/unofficial/pref/firefox-branding.js
-@@ -30,3 +30,141 @@ pref("app.update.badgeWaitTime", 0);
+@@ -13,7 +13,6 @@ pref("app.update.interval", 86400); // 24 hours
+ pref("app.update.promptWaitTime", 86400);
+ // URL user can browse to manually if for some reason all update installation
+ // attempts fail.
+-pref("app.update.url.manual", "https://nightly.mozilla.org");
+ // A default value for the "More information about this update" link
+ // supplied in the "An update is available" page of the update wizard.
+ pref("app.update.url.details", "https://nightly.mozilla.org");
+@@ -30,3 +29,169 @@ pref("app.update.badgeWaitTime", 0);
  // Number of usages of the web console.
  // If this is less than 5, then pasting code into the web console is disabled
  pref("devtools.selfxss.count", 5);
@@ -837,10 +915,6 @@ index f22dd0a51c..e9b8d9b2fc 100644
 +// ---- fork defaults (spike) ----
 +pref("sidebar.revamp", true);
 +pref("sidebar.verticalTabs", true);
-+pref("toolkit.telemetry.enabled", false);
-+pref("toolkit.telemetry.unified", false);
-+pref("datareporting.healthreport.uploadEnabled", false);
-+pref("datareporting.policy.dataSubmissionEnabled", false);
 +pref("browser.newtabpage.enabled", false);
 +pref("browser.startup.homepage", "about:blank");
 +
@@ -849,7 +923,6 @@ index f22dd0a51c..e9b8d9b2fc 100644
 +pref("privacy.resistFingerprinting", true);
 +pref("privacy.resistFingerprinting.letterboxing", true);
 +pref("privacy.resistFingerprinting.block_mozAddonManager", true);
-+pref("privacy.resistFingerprinting.autoDeclineNoUserInputCanvasPrompts", true);
 +// Tracking protection, strict
 +pref("privacy.trackingprotection.enabled", true);
 +pref("privacy.trackingprotection.pbmode.enabled", true);
@@ -870,14 +943,11 @@ index f22dd0a51c..e9b8d9b2fc 100644
 +// Telemetry, studies, experiments
 +pref("toolkit.telemetry.enabled", false);
 +pref("toolkit.telemetry.unified", false);
-+pref("toolkit.telemetry.archive.enabled", false);
 +pref("datareporting.healthreport.uploadEnabled", false);
 +pref("datareporting.policy.dataSubmissionEnabled", false);
 +pref("app.shield.optoutstudies.enabled", false);
 +pref("app.normandy.enabled", false);
-+pref("browser.ping-centre.telemetry", false);
 +pref("browser.newtabpage.activity-stream.telemetry", false);
-+pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
 +// Sponsored and suggested content
 +pref("browser.newtabpage.activity-stream.showSponsored", false);
 +pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
@@ -915,21 +985,16 @@ index f22dd0a51c..e9b8d9b2fc 100644
 +pref("browser.search.update", false);
 +pref("browser.region.network.url", "");
 +pref("browser.urlbar.trending.featureGate", false);
-+pref("browser.tabs.groups.smart.enabled", false);
 +
 +// ---- fork: silence the remaining default channels ----
 +pref("toolkit.telemetry.server", "");
-+pref("toolkit.telemetry.disableOnUserRequest", true);
-+pref("toolkit.telemetry.pioneer-new-studies-available", false);
 +pref("datareporting.policy.firstRunURL", "");
 +// New tab defaults and feeds
 +pref("browser.newtabpage.activity-stream.default.sites", "");
 +pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 +pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
 +pref("browser.newtabpage.activity-stream.feeds.section.highlights", false);
-+pref("browser.newtabpage.activity-stream.feeds.snippets", false);
 +// Address bar suggestions and Merino
-+pref("browser.urlbar.merino.enabled", false);
 +pref("browser.urlbar.quicksuggest.enabled", false);
 +// Push and media plugins
 +pref("dom.push.enabled", false);
@@ -970,6 +1035,47 @@ index f22dd0a51c..e9b8d9b2fc 100644
 +pref("toolkit.telemetry.bhrPing.enabled", false);
 +pref("browser.ipProtection.enabled", false);
 +pref("dom.security.https_only_mode", true);
++
++// ---- blank shipped Mozilla/Google endpoints (no hardcoded vendor URLs) ----
++pref("browser.ipProtection.guardian.endpoint", "");
++pref("browser.ml.modelHubRootUrl", "");
++pref("browser.newtabpage.activity-stream.unifiedAds.endpoint", "");
++pref("browser.safebrowsing.provider.google.advisoryURL", "");
++pref("browser.safebrowsing.provider.google.gethashURL", "");
++pref("browser.safebrowsing.provider.google.reportMalwareMistakeURL", "");
++pref("browser.safebrowsing.provider.google.reportPhishMistakeURL", "");
++pref("browser.safebrowsing.provider.google.reportURL", "");
++pref("browser.safebrowsing.provider.google.updateURL", "");
++pref("browser.safebrowsing.provider.google4.advisoryURL", "");
++pref("browser.safebrowsing.provider.google4.dataSharingURL", "");
++pref("browser.safebrowsing.provider.google4.gethashURL", "");
++pref("browser.safebrowsing.provider.google4.reportMalwareMistakeURL", "");
++pref("browser.safebrowsing.provider.google4.reportPhishMistakeURL", "");
++pref("browser.safebrowsing.provider.google4.reportURL", "");
++pref("browser.safebrowsing.provider.google4.updateURL", "");
++pref("browser.safebrowsing.provider.google5.advisoryURL", "");
++pref("browser.safebrowsing.provider.google5.gethashURL", "");
++pref("browser.safebrowsing.provider.google5.reportMalwareMistakeURL", "");
++pref("browser.safebrowsing.provider.google5.reportPhishMistakeURL", "");
++pref("browser.safebrowsing.provider.google5.reportURL", "");
++pref("browser.safebrowsing.provider.google5.updateURL", "");
++pref("browser.safebrowsing.provider.mozilla.gethashURL", "");
++pref("browser.safebrowsing.provider.mozilla.updateURL", "");
++pref("browser.topsites.contile.endpoint", "");
++pref("browser.urlbar.merino.ohttpConfigURL", "");
++pref("browser.urlbar.merino.ohttpRelayURL", "");
++pref("browser.urlbar.merino.weather.hourlyEndpointURL", "");
++pref("browser.urlbar.merino.weather.reportEndpointURL", "");
++pref("captivedetect.canonicalURL", "");
++pref("dap.ohttp.relayURL", "");
++pref("dom.push.serverURL", "");
++pref("extensions.addonAbuseReport.url", "");
++pref("extensions.getAddons.browserMappings.url", "");
++pref("extensions.getAddons.discovery.api_url", "");
++pref("extensions.getAddons.get.url", "");
++pref("extensions.getAddons.langpacks.url", "");
++pref("extensions.getAddons.link.url", "");
++pref("extensions.getAddons.search.browseURL", "");
 diff --git a/browser/moz.configure b/browser/moz.configure
 index 232e0fad11..442613b0c9 100644
 --- a/browser/moz.configure
@@ -1014,3 +1120,14 @@ index 341a2d8d7f..810d3a5c7b 100644
 +  background: var(--toolbar-bgcolor);
 +  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 12%, transparent);
 +}
+diff --git a/build/application.ini.in b/build/application.ini.in
+index 6df13230a4..cc03d10ee9 100644
+--- a/build/application.ini.in
++++ b/build/application.ini.in
+@@ -52,5 +52,5 @@ ServerURL=@MOZ_CRASHREPORTER_URL@/submit?id=@MOZ_APP_ID@&version=@MOZ_APP_VERSIO
+ 
+ #if MOZ_UPDATER
+ [AppUpdate]
+-URL=https://@MOZ_APPUPDATE_HOST@/update/6/%PRODUCT%/%VERSION%/%BUILD_ID%/%BUILD_TARGET%/%LOCALE%/%CHANNEL%/%OS_VERSION%/%SYSTEM_CAPABILITIES%/%DISTRIBUTION%/%DISTRIBUTION_VERSION%/update.xml
++URL=
+ #endif
