@@ -170,6 +170,21 @@ def main():
         state["applicationIniName"] = app_ini.get("Name", "")
         state["applicationIniID"] = app_ini.get("ID", "")
         state["applicationIniRemoting"] = app_ini.get("RemotingName", "")
+        try:
+            addon = client.execute_async_script("""
+              const done = arguments[arguments.length - 1];
+              (async () => {
+                try {
+                  const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+                  const a = await AddonManager.getAddonByID("assistant@browser-creation-research.local");
+                  done(a ? { id: a.id, active: a.isActive, type: a.type, builtin: !!a.isBuiltin, version: a.version } : null);
+                } catch (e) { done({ error: String(e) }); }
+              })();
+            """)
+        except Exception as error:
+            addon = {"error": str(error)}
+        state["assistantAddon"] = addon
+
         print(json.dumps(state, indent=2, sort_keys=True))
 
         if report_only:
@@ -200,6 +215,8 @@ def main():
             (state.get("paletteKeyParent") == "mainKeyset", "palette key not in mainKeyset"),
             (state.get("paletteCmdParent") == "mainCommandSet", "palette command not in mainCommandSet"),
             (state.get("blankPrefs") == [], f"blanked URL prefs not empty: {state.get('blankPrefs')}"),
+            (isinstance(state.get("assistantAddon"), dict) and state["assistantAddon"].get("active") is True and state["assistantAddon"].get("builtin") is True,
+             f"assistant built-in add-on not active: {state.get('assistantAddon')}"),
             (title == "audit-ok", f"page title is {title!r} (uri {state.get('contentUri')!r})"),
         ]
         for ok, message in expect:

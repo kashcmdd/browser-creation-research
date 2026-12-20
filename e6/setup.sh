@@ -84,6 +84,13 @@ grep -q 'sidebar\.verticalTabs", true' "$BUILT_PREFS" "$BUILT_BRANDING" || fail 
 [ -f "$OBJ/dist/bin/browser/chrome/browser/content/browser/commandPalette.mjs" ] || fail "command palette missing from build (patch not in)"
 echo "fork markers present in dist/bin"
 
+HERE="$(cd "$(dirname "$0")" && pwd)"
+python3 "$HERE/pref_lint.py" "$OBJ/dist/bin" "$SRC/browser/branding/unofficial/pref/firefox-branding.js" || fail "pref-name linter (dead pref in fork prefs)"
+
+if [ -d "$HERE/../extension" ]; then
+  python3 "$HERE/install_builtin_addon.py" "$OBJ/dist/bin" "$HERE/../extension" || fail "builtin addon install"
+fi
+
 if [ -f "$(dirname "$0")/policies.json" ]; then
   mkdir -p "$OBJ/dist/bin/distribution"
   cp "$(dirname "$0")/policies.json" "$OBJ/dist/bin/distribution/policies.json"

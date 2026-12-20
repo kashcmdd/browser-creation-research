@@ -41,9 +41,11 @@ wall clock, mostly downloads.
 - `e6/fingerprint.html` opens and shows RFP values: `screen` spoofed,
   `devicePixelRatio` forced, DPR/hardware-concurrency reduced, canvas hash
   different from a stock profile.
-- The extension loads (`about:debugging#/runtime/this-firefox` → Load Temporary
-  Add-on → `extension/manifest.json`), the blocker A/B behaves as on Linux
-  (listed host errors, control loads), and Ctrl+K is unaffected by it.
+- The Assistant loads automatically as a built-in add-on (`install_builtin_addon.py`
+  copies it into `dist/bin`'s `builtin-addons/assistant/` and lists it in
+  `built_in_addons.json`; no AMO signature needed). It appears enabled in
+  `about:addons`, the blocker A/B behaves as on Linux (listed host errors,
+  control loads), and Ctrl+K is unaffected by it.
 
 ## Known differences from Linux
 
